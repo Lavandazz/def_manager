@@ -24,6 +24,14 @@ class Case(Base):
     # связь c документами, back_populates указывает на атрибут в модели ParsDocument, который ссылается на эту модель
     pars_documents = relationship("ParsDocument", back_populates="case")
     court_sessions = relationship("CourtSession", back_populates="case")
+    courts: Mapped[List["Court"]] = relationship(
+        "Court",
+        secondary="court_sessions",
+        primaryjoin="Case.id == CourtSession.id_case",
+        secondaryjoin="Court.id == CourtSession.court_id",
+        viewonly=True,
+        lazy="joined",
+    )
     user = relationship("User", back_populates="cases", foreign_keys=[id_user])
 
     def __repr__(self) -> str:

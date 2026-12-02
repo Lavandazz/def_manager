@@ -125,7 +125,10 @@ class CaseAlchemyRepository(AbstractCaseRepository):
         Получение всех дел, отфильтрованных по пользователю.
         """
         try:
-            stmt = select(Case).where(Case.id_user == user_id).options(selectinload(Case.debtor))
+            stmt = (select(Case).where(Case.id_user == user_id)
+            .options(selectinload(Case.debtor))
+            .options(selectinload(Case.courts))
+            )
             result = await self.session.execute(stmt)
             return result.scalars().all()
         except Exception as e:

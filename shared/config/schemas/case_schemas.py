@@ -26,10 +26,7 @@ class CaseSchema(BaseModel):
     debtor_id: int
     debtor_name: Optional[str] = None
     debtor: DebtorSchema
-    # user: UserSchema
-    # pars_documents: Optional[List[ParsDocumentSchema]] = None
-    # court_sessions: Optional[List[CourtSessionSchema]] = None
-
+    
     model_config = ConfigDict(from_attributes=True)
 
 

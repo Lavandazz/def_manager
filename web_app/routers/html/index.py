@@ -26,11 +26,7 @@ async def main_page(
     context = {
         "request": request,
         "title": "Главная страница",}
-    
-    # if not user:
-    #     print("главная страница, нет пользователя")
-    #     # return templates.TemplateResponse(request, "index.html", context)
-    #     return RedirectResponse(url="/", status_code=303)
+
     if user:
         cases = await get_cases_from_cache(user_id=user.id) # получение кэша
 
@@ -38,6 +34,7 @@ async def main_page(
             # Получаем из базы
             cases_orm = await case_service.get_user_cases(user_id=user.id)
             cases = [CaseSchema.model_validate(c).model_dump() for c in cases_orm]
+            
             await save_cases_to_cache(user_id=user.id, cases=cases)
 
 

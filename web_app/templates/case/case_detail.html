@@ -55,6 +55,12 @@
         </div>
       </div>
     {% endif %}
+    {% if court_names %}
+      <div class="data-item">
+        <div class="data-label">Суд</div>
+        <div class="data-value">{{ court_names|join(', ') }}</div>
+      </div>
+    {% endif %}
   </div>
 
   {# Кнопка запуска парсинга — отладочная, поэтому вторичная #}
