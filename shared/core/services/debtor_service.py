@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from shared.config.db.models import Account, Debtor
-from shared.config.schemas.debtor_schema import DebtorDetailSchema
+from shared.config.schemas.debtor_schema import DebtorDetailSchema, DebtorParsedCreate
 from shared.core.repository.debtor_repository import DebtorAlchemyRepository
 from shared.core.services.account_service import AccountService
 from shared.core.services.address_service import AddressService, ResidentialAddressService
@@ -28,63 +28,54 @@ class BaseDebtorService:
         self.address_service = address_service
         self.residential_service = residential_service
          
-    async def _debtor_simple_fields(self, data: dict, debtor: Debtor):
-        simple_fields = ["debtor_type", "name", "inn", "snils", "birthday"]
+    async def _debtor_simple_fields(self, parsed: DebtorParsedCreate, debtor: Debtor):
+        simple_fields = ["name", "inn", "snils", "birthday"]
         for key in simple_fields:
-            value = data.get(key)
-            if value is not None:
-                setattr(debtor, key, value)
+            value = getattr(parsed, key, None)
+            if value is None or value == "":
+                continue
+            setattr(debtor, key, value)
 
-    async def _birth_mode(self, data: dict, debtor: Debtor):
-        birth_mode = data.get("birth_region_mode")
-        if birth_mode == "existing":
-            debtor.birth_region_id = data.get("birth_region_id")
-        elif birth_mode == "new":
-                    city = data.get("new_birth_region_city")
-                    region_name = data.get("new_birth_region_name")
-                    if city:
-                        region = await self.region_service.get_or_create_region(
-                            city=city,
-                            region_name=region_name,
-                        )
-                        debtor.birth_region_id = region.id
+    async def _parsed_residential_address(self, parsed: DebtorParsedCreate, debtor: Debtor):
+        addr = parsed.address
+        if not addr:
+            return
+        # Address.house NOT NULL → без house создать нельзя
+        if not (addr.city and addr.street and addr.house):
+            return
+
+        region = await self.region_service.get_or_create_region(
+            city=addr.city,
+            region_name=addr.region_name,
+        )
+        address = await self.address_service.create_address(
+            street=addr.street,
+            house=addr.house,
+            building=addr.building,
+        )
+        ra = await self.residential_service.create_address(
+            region_id=region.id if region else None,
+            address_id=address.id,
+            flat=addr.flat,
+        )
+        debtor.residential_address_id = ra.id
+
+    # async def _birth_mode(self, data: DebtorParsedCreate, debtor: Debtor):
+    #     birth_mode = data.get("birth_region_mode")
+    #     if birth_mode == "existing":
+    #         debtor.birth_region_id = data.get("birth_region_id")
+    #     elif birth_mode == "new":
+    #                 city = data.get("new_birth_region_city")
+    #                 region_name = data.get("new_birth_region_name")
+    #                 if city:
+    #                     region = await self.region_service.get_or_create_region(
+    #                         city=city,
+    #                         region_name=region_name,
+    #                     )
+    #                     debtor.birth_region_id = region.id
 
 
-    async def _residential_address(self, data: dict, debtor: Debtor):
-        ra_mode = data.get("residential_address_mode")
-
-        if ra_mode == "existing":
-                    new_id = data.get("residential_address_id")
-                    if new_id is not None:
-                        # Если поле выбрано как пустое, то в бд ничего не меняем
-                        # Присваиваем только не пустые значения
-                        debtor.residential_address_id = new_id
-        
-        elif ra_mode == "new":
-            # Получаем данные из формы
-            street = data.get("new_ra_street")
-            house = data.get("new_ra_house")
-            city = data.get("new_ra_city")
-            flat=int(data.get("new_ra_flat")) if data.get("new_ra_flat") else None
-
-            if street and house and city:
-                region = await self.region_service.get_or_create_region(
-                    city=city,
-                    region_name=data.get("new_ra_region_name"),
-                )
-                address = await self.address_service.create_address(
-                    street=street,
-                    house=house,
-                    building=data.get("new_ra_building"),
-                )
-                ra = await self.residential_service.create_address(
-                    region_id=region.id if region else None,
-                    address_id=address.id,
-                    flat=flat
-                )
-                debtor.residential_address_id = ra.id
-    
-    async def update_from_parsing(self, data: dict, debtor_id):
+    async def update_from_parsing(self, data: DebtorParsedCreate, debtor_id):
         """
         Обновление данных должника с сайта Кад Арбитр
         Передаем айди должника из парсера через case.debtor_id
@@ -94,9 +85,9 @@ class BaseDebtorService:
         if debtor is None:
             return None
 
-        await self._debtor_simple_fields(data=data, debtor=debtor)
-        await self._birth_mode(data=data, debtor=debtor)
-        await self._residential_address(data=data, debtor=debtor)
+        await self._debtor_simple_fields(parsed=data, debtor=debtor)
+        # await self._birth_mode(parsed=data, debtor=debtor)
+        await self._parsed_residential_address(parsed=data, debtor=debtor)
         
         # 4. Сохранение
         return await self.repository.update_debtor(debtor)

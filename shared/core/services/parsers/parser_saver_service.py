@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from shared.config.db.models import Address, CourtSession, Debtor, ParsDocument, Region
+from shared.config.schemas.debtor_schema import DebtorParsedCreate
 from shared.core.services.address_service import AddressService, ResidentialAddressService
 from shared.core.services.case_service import CaseService
 from shared.core.services.court_service import CourtService
@@ -115,8 +116,10 @@ class ParserDataSaver:
                 "Не удалось сохранить адрес %r: %s", debtor_data["address"], e
             )
 
-    async def save_debtor_parsed_data(self, debtor_data: dict, case_number: str):
+    async def save_debtor_parsed_data(self, debtor_data: DebtorParsedCreate, case_number: str):
         """Сохранение данных о должнике, полученных из парсера"""
         case = await self._get_id_case(case_number=case_number)
-        print("сохраняю дебтора")
-        save_data = await self.debtor_service.update_from_parsing(data=debtor_data, debtor_id=case.debtor_id)
+        return await self.debtor_service.update_from_parsing(
+            data=debtor_data,
+            debtor_id=case.debtor_id,
+        )

@@ -233,7 +233,7 @@ class ParserKad:
         parser_logger.debug(f"получил text_content {inner_text}")
 
         data = TextHepler.build_debtor_payload(parsed_text=inner_text)
-        print("получил дата ", data)
+        parser_logger.debug(f"получил дата  {data}")
         return data
 
     async def _save_debtor_data(self, debtor_data: dict):
@@ -241,23 +241,12 @@ class ParserKad:
         # Преобразуем полученные данные в пайдантик модель.
         # Адреса валидируются отдельно по своим схемам
         try:
+            print("ВАЛИДИРУЮ ДАННЫЕ ДОЛЖНИКА")
             parsed = DebtorParsedCreate.model_validate(debtor_data)
-            print("parsed=", parsed)
+            parser_logger.debug(f"parsed=, {parsed}")
+            deb = await self.data_saver.save_debtor_parsed_data(debtor_data=parsed, case_number=self.case_number)
+            parser_logger.info(f"Сохранил адрес должника {deb}")
 
-            address = await self.data_saver.save_debtor_address_data(debtor_data)
-
-            deb = await self.data_saver.save_debtor_parsed_data(debtor_data=debtor_data, case_number=self.case_number)
-            parser_logger.info(f"Сохранил адрес должника {deb.id}")
-
-            # kad_manage_container     | [2026-11-23 22:49:56,064: WARNING/ForkPoolWorker-1] {'name': 'Онькина татьяна сергеевна', 'inn': '500916935207', 'birthday': '16.09.1986 0:00:00', 'birth_place': 'Г ДОМОДЕДОВО', 'address': {'postal': None, 'region_name': None, 'city': 'ДОМОДЕДОВО', 'street': '1-Я КОММУНИСТИЧЕСКАЯ', 'house': '35', 'building': None, 'flat': None}}
-            # kad_manage_container     | ERROR    2026-11-23 22:49:56 [plw_logger] (kad_parser.py)._save_debtor_data(252) Валидация должника: 2 validation errors for DebtorParsedCreate
-            # kad_manage_container     | debtor_type
-            # kad_manage_container     |   Field required [type=missing, input_value={'name': 'Онькина ...g': None, 'flat': None}}, input_type=dict]
-            # kad_manage_container     |     For further information visit https://errors.pydantic.dev/2.13/v/missing
-            # kad_manage_container     | birthday
-            # kad_manage_container     |   Input should be a valid date or datetime, invalid character in year [type=date_from_datetime_parsing, input_value='16.09.1986 0:00:00', input_type=str]
-            # kad_manage_container     |     For further information visit https://errors.pydantic.dev/2.13/v/date_from_datetime_parsing | payload={'name': 'Онькина татьяна сергеевна', 'inn': '500916935207', 'birthday': '16.09.1986 0:00:00', 'birth_place': 'Г ДОМОДЕДОВО', 'address': {'postal': None, 'region_name': None, 'city': 'ДОМОДЕДОВО', 'street': '1-Я КОММУНИСТИЧЕСКАЯ', 'house': '35', 'building': None, 'flat': None}}
-                        
         except ValidationError as e:
             parser_logger.error("Валидация должника: %s | payload=%s", e, debtor_data)
 
