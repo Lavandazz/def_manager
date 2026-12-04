@@ -24,6 +24,12 @@ class DebtorAlchemyRepository(AbstractDebtorRepository):
             db_logger.error(f"Ошибка сохранения должника {e}")
             await self.session.rollback()
 
+    async def get_debtor_for_parsing(self, debtor_id) -> Debtor:
+            """Получение должника без лишних связей и документов"""
+            stmt = select(Debtor)
+            result = await self.session.execute(stmt)
+            return result.scalars().first()
+
     async def get_short_debtor(self, user_id, debtor_id) -> Debtor:
         """Получение должника без лишних связей и документов"""
         stmt = (select(Debtor)

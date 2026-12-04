@@ -30,7 +30,7 @@ class Case(Base):
         primaryjoin="Case.id == CourtSession.id_case",
         secondaryjoin="Court.id == CourtSession.court_id",
         viewonly=True,
-        lazy="joined",
+        lazy="selectin",
     )
     user = relationship("User", back_populates="cases", foreign_keys=[id_user])
 

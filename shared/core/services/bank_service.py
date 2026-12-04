@@ -1,8 +1,6 @@
-from shared.config.db.models import Address, Bank, MailAddress
-from shared.core.repository.address_repository import AddressRepository
+from shared.config.db.models import Bank
 from shared.core.repository.bank_repository import BankRepository
-from shared.core.services.address_service import AddressService, MailAddressService
-from shared.core.services.region_service import RegionService
+from shared.core.services.address_service import MailAddressService
 
 
 class BankService:

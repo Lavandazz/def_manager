@@ -7,9 +7,11 @@ from datetime import datetime
 
 from httpx import TimeoutException
 from playwright.async_api import Page, BrowserContext
+from pydantic import ValidationError
 
 from shared.config.logger_config import parser_logger
 from shared.config.schemas.court_schema import CourtSessionSchema
+from shared.config.schemas.debtor_schema import BaseDebtor, DebtorParsedCreate
 from shared.config.settings_folders import BASE_FOLDER
 from shared.core.services.parsers.parser_saver_service import ParserDataSaver
 from shared.utils.text_helpers import TextHepler
@@ -95,6 +97,8 @@ class ParserKad:
         await self.enter_case_number()
         if await self.check_page():
             return
+        
+        await self.parse_and_save_debtor_data() # Поиск и обновление данных должника
 
         await self.click_link_case() # Клик по ссылке номера дела, установка self.new_page - как новая страница
 
@@ -206,46 +210,69 @@ class ParserKad:
                                             "system": "parser",
                                         })
 
-    async def parse_respondent(self) -> dict | None:
+    async def _parse_respondent(self) -> dict:
+        """
+        Получение данных должника (ФИО, ИНН, адрес регистарции)
+        127576, Россия, г. Москва, г. Москва, ул. Илимская, д. 2, кв. 247
+        """
         """td — это Locator на <td class="respondent">"""
         # сам "видимый" текст ФИО
         row = self.page.locator("td.respondent")
-        fio = row.locator(".js-rollover").first.inner_text().strip().splitlines()[0].strip()
-
+        # получаем текст локатора
+        raw = await row.locator(".js-rollover").first.inner_text()
+        # преобразуем текст
+        raw = raw.strip()
+        fio = raw.splitlines()[0].strip() if raw else ""
         # скрытый блок с деталями
         details = row.locator(".js-rolloverHtml")
-        if details.count() == 0:
+        if await details.count() == 0:
             return {"fio": fio}
+        
+        # Берём text_content().
+        inner_text: str = await details.first.text_content() or ""
+        parser_logger.debug(f"получил text_content {inner_text}")
 
-        inner = details.first.inner_text()
-        parser_logger.debug("получил inner text", inner)
-        # Разбиваем по строкам — так проще всего
-        lines = [ln.strip() for ln in inner.splitlines() if ln.strip()]
-
-        data = {"fio": None, "address": None, "inn": None, "birth_date": None, "birth_place": None}
-
-        for line in lines:
-            if line.lower().startswith("инн:"):
-                data["inn"] = line.split(":", 1)[1].strip()
-            elif line.lower().startswith("дата рождения:"):
-                data["birth_date"] = line.split(":", 1)[1].strip()
-            elif line.lower().startswith("место рождения:"):
-                data["birth_place"] = line.split(":", 1)[1].strip()
-            elif line.lower().startswith("россия") or "Г." in line.upper():
-                # адрес обычно идёт сразу после <strong>ФИО</strong>
-                if data["address"] is None:
-                    data["address"] = line
-            else:
-                # первая такая строка — это <strong> с ФИО
-                if data["fio"] is None:
-                    data["fio"] = line
-
-        # на всякий случай — ФИО из <strong>
-        strong = details.locator("strong").first
-        if strong.count() > 0:
-            data["fio"] = strong.inner_text().strip()
-
+        data = TextHepler.build_debtor_payload(parsed_text=inner_text)
+        print("получил дата ", data)
         return data
+
+    async def _save_debtor_data(self, debtor_data: dict):
+        """Сохранение данных должника (ИНН, адрес регистарции)"""
+        # Преобразуем полученные данные в пайдантик модель.
+        # Адреса валидируются отдельно по своим схемам
+        try:
+            parsed = DebtorParsedCreate.model_validate(debtor_data)
+            print("parsed=", parsed)
+
+            address = await self.data_saver.save_debtor_address_data(debtor_data)
+
+            deb = await self.data_saver.save_debtor_parsed_data(debtor_data=debtor_data, case_number=self.case_number)
+            parser_logger.info(f"Сохранил адрес должника {deb.id}")
+
+            # kad_manage_container     | [2026-11-23 22:49:56,064: WARNING/ForkPoolWorker-1] {'name': 'Онькина татьяна сергеевна', 'inn': '500916935207', 'birthday': '16.09.1986 0:00:00', 'birth_place': 'Г ДОМОДЕДОВО', 'address': {'postal': None, 'region_name': None, 'city': 'ДОМОДЕДОВО', 'street': '1-Я КОММУНИСТИЧЕСКАЯ', 'house': '35', 'building': None, 'flat': None}}
+            # kad_manage_container     | ERROR    2026-11-23 22:49:56 [plw_logger] (kad_parser.py)._save_debtor_data(252) Валидация должника: 2 validation errors for DebtorParsedCreate
+            # kad_manage_container     | debtor_type
+            # kad_manage_container     |   Field required [type=missing, input_value={'name': 'Онькина ...g': None, 'flat': None}}, input_type=dict]
+            # kad_manage_container     |     For further information visit https://errors.pydantic.dev/2.13/v/missing
+            # kad_manage_container     | birthday
+            # kad_manage_container     |   Input should be a valid date or datetime, invalid character in year [type=date_from_datetime_parsing, input_value='16.09.1986 0:00:00', input_type=str]
+            # kad_manage_container     |     For further information visit https://errors.pydantic.dev/2.13/v/date_from_datetime_parsing | payload={'name': 'Онькина татьяна сергеевна', 'inn': '500916935207', 'birthday': '16.09.1986 0:00:00', 'birth_place': 'Г ДОМОДЕДОВО', 'address': {'postal': None, 'region_name': None, 'city': 'ДОМОДЕДОВО', 'street': '1-Я КОММУНИСТИЧЕСКАЯ', 'house': '35', 'building': None, 'flat': None}}
+                        
+        except ValidationError as e:
+            parser_logger.error("Валидация должника: %s | payload=%s", e, debtor_data)
+
+            return None
+        
+    async def parse_and_save_debtor_data(self):
+        """Метод для получения данных о должнике (ИНН,адрес регистрации)"""
+        parse_data = await self._parse_respondent()
+        if parse_data is None:
+            parser_logger.warning("Парсинг должника вернул None, сохранять нечего")
+            return
+        try:
+            await self._save_debtor_data(debtor_data=parse_data)
+        except Exception as e:
+            parser_logger.error(f"Ошика при созранении данных должника: {e}")
 
     async def click_link_case(self):
         """
@@ -371,9 +398,11 @@ class ParserKad:
             for line in search_lines:
                 text = await line.inner_text()
                 if 'Следующее заседание:' in text:
+                    court_name = await line.locator(".instantion-name").inner_text()
+                    print("след заседание есть", court_name)
                     # span class "instantion-name" в строке с заседанием
                     # Достаем наименование суда из текста
-                    court_name = TextHepler.take_court_name(text=text)
+                    # court_name = TextHepler.take_court_name(text=text)
 
                     collapse_block = line.locator('.b-collapse[title*="ознакомиться"]')
                     plus_button = collapse_block.locator('i.b-sicon') # поиск плюсика для раскрытия всех заседаний и доков
@@ -392,16 +421,16 @@ class ParserKad:
                     if date_courts:
                         await self.save_court(court_name=court_name, list_court_date=date_courts)
 
-                        return False # продолжаем парсинг
+                        # return False # продолжаем парсинг
                 
             # Если цикл закончился и строка не найдена
-            parser_logger.info("Текста 'Следующее заседание' - нет. Закрываю дело.",
+            parser_logger.info("Текста 'Следующее заседание' - нет. ",
                            extra={
                                "case_number": self.case_number,
                                "step": "search_red_calendar",
                                "system": "parser",})
             await self.close_page()
-            return True  # прерываем парсинг
+            # return True  # прерываем парсинг
 
         except Exception as e:
             parser_logger.exception(f"Ошибка в search_red_calendar {e}",

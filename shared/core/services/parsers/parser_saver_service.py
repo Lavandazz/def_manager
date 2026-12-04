@@ -1,10 +1,13 @@
 from datetime import datetime
 
-from shared.config.db.models import CourtSession, ParsDocument
+from shared.config.db.models import Address, CourtSession, Debtor, ParsDocument, Region
+from shared.core.services.address_service import AddressService, ResidentialAddressService
 from shared.core.services.case_service import CaseService
 from shared.core.services.court_service import CourtService
 from shared.core.services.court_session_service import CourtSessionService
+from shared.core.services.debtor_service import BaseDebtorService, DebtorService
 from shared.core.services.pars_document_service import ParsDocumentService
+from shared.core.services.region_service import RegionService
 
 
 class ParserDataSaver:
@@ -13,13 +16,22 @@ class ParserDataSaver:
         self,
         case_service: CaseService,
         court_service: CourtService,
+        region_service: RegionService,
+        address_service: AddressService,
+        residential_address: ResidentialAddressService,
         court_session_service: CourtSessionService,
-        pars_document_service: ParsDocumentService
+        pars_document_service: ParsDocumentService,
+        debtor_service: BaseDebtorService
     ):
         self.case_service = case_service
         self.court_service = court_service
+        self.region_service = region_service
+        self.address_service = address_service
+        self.residential_service = residential_address
         self.court_session_service = court_session_service
         self.pars_document_service = pars_document_service
+        self.debtor_service = debtor_service
+
 
     async def _get_id_case(self, case_number):
         return await self.case_service.get_case_by_number(case_number)
@@ -74,3 +86,37 @@ class ParserDataSaver:
     async def save_case_link(self, case_number: str, link: str):
         """Изменение ссылки на дело в базе данных"""
         await self.case_service.update_case_link(case_number=case_number, link=link)
+
+
+    async def save_debtor_address_data(self, debtor_data: dict):
+        """Сохранение данных о должнике из парсера"""
+        try:
+            region: Region = await self.region_service.get_or_create_region(
+                city=debtor_data["city"],
+                region_name=debtor_data["region_name"],
+            )
+            address: Address = await self.address_service.create_address(
+                street=debtor_data["street"], 
+                house=debtor_data["house"], 
+                building=debtor_data["building"]
+                ) 
+
+            # связываем регион с адресом
+            ra = await self.residential_service.create_address(
+                region_id=region.id,
+                address_id=address.id,
+                flat=debtor_data["flat"],
+            )
+            return ra
+        
+        except Exception as e:
+            # не роняем парсинг всего дела из-за одного кривого адреса
+            print(
+                "Не удалось сохранить адрес %r: %s", debtor_data["address"], e
+            )
+
+    async def save_debtor_parsed_data(self, debtor_data: dict, case_number: str):
+        """Сохранение данных о должнике, полученных из парсера"""
+        case = await self._get_id_case(case_number=case_number)
+        print("сохраняю дебтора")
+        save_data = await self.debtor_service.update_from_parsing(data=debtor_data, debtor_id=case.debtor_id)

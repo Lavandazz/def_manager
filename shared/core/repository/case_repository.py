@@ -140,7 +140,8 @@ class CaseAlchemyRepository(AbstractCaseRepository):
         Получение всех дел с должниками, с фильтрацией по типу должника.
         Необходимо для отображения на странице дополнения данными физ должников
         """
-        stmt = select(Case).join(Case.debtor).where(Case.id_user == user_id, Debtor.debtor_type == debtor_type).options(selectinload(Case.debtor))
+        stmt = (select(Case).join(Case.debtor).where(Case.id_user == user_id, Debtor.debtor_type == debtor_type)
+        .options(selectinload(Case.debtor)))
         result = await self.session.execute(stmt)
         return result.scalars().all()
 

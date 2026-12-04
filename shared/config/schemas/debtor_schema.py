@@ -1,60 +1,11 @@
 from datetime import date
-
-from pydantic import BaseModel, ConfigDict
-
 from shared.config.db.models import DebtorType
+from shared.config.schemas.address_schemas import RegionSchema, ResidentialAddress, ParsedAddress
+from shared.config.schemas.bank_schemas import AccountSchema
+from shared.config.schemas.base import BaseSchema
 
 
-
-class AccountSchema(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    number: str
-
-
-class RegionSchema(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    region_name : str | None = None
-    city: str
-
-
-class AddressSchema (BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    street: str
-    house: str
-    building: str | None = None
-
-
-class MailAddress(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    mail_index: int
-    region: RegionSchema
-    address: AddressSchema
-    
-
-class BankSchema(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    name: str
-    mail_address: MailAddress
-    accounts: AccountSchema
-
-
-
-class ResidentialAddress(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    region: RegionSchema
-    address: AddressSchema
-    flat: int | None = None
-
-
-class DebtorSchema(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
+class BaseDebtor(BaseSchema):
     debtor_type: DebtorType
     name: str
     inn: int | None = None
@@ -62,9 +13,18 @@ class DebtorSchema(BaseModel):
     birthday: date | None = None
     birth_region: RegionSchema | None = None
     residential_address: ResidentialAddress | None = None
+    
 
+class DebtorSchema(BaseDebtor):
+    id: int
+    
 
-class DebtorDetailSchema(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class DebtorDetailSchema(BaseSchema):
     debtor: DebtorSchema
     accounts: list[AccountSchema]
+
+
+class DebtorParsedCreate(BaseDebtor):
+    """Вход из парсера: ФИО + ИНН + дата рождения + адрес."""
+    birth_place: str | None = None
+    address: ParsedAddress | None = None
