@@ -54,3 +54,42 @@ document.getElementById('download-btn').addEventListener('click', async (e) => {
     btn.disabled = false;
   }
 });
+
+document.addEventListener('click', async function (e) {
+  var btn = e.target.closest('[data-copy-btn]');
+  if (!btn) return;
+
+  var container = btn.closest('.copy-snippet');
+  var codeEl = container.querySelector('.copy-snippet__text');
+  var text = codeEl.textContent.trim();
+
+  try {
+    await navigator.clipboard.writeText(text);
+    showCopied(btn);
+  } catch (err) {
+    // запасной вариант для старых браузеров / HTTP
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+    if (ok) showCopied(btn);
+    else alert('Не удалось скопировать. Выделите ссылку вручную.');
+  }
+});
+
+function showCopied(btn) {
+  var originalHTML = btn.innerHTML;
+  btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>';
+  btn.classList.add('is-copied');
+  btn.title = 'Скопировано!';
+  setTimeout(function () {
+    btn.innerHTML = originalHTML;
+    btn.classList.remove('is-copied');
+    btn.title = 'Скопировать';
+  }, 1500);
+}

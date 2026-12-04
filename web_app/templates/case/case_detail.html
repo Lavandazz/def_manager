@@ -46,15 +46,21 @@
       <div class="data-value">{{ "В работе" if case.status == 0 else "Не активно" }}</div>
     </div>
     {% if case.link %}
-      <div class="data-item">
-        <div class="data-label">КадАрбитр</div>
-        <div class="data-value">
-          <a href="{{ case.link }}" target="_blank" rel="noopener noreferrer">
-            Перейти к делу <i class="bi bi-box-arrow-up-right" style="font-size: 0.85em;"></i>
-          </a>
-        </div>
-      </div>
+    <div class="copy-snippet">
+      <code class="copy-snippet__text">{{ case.link }}</code>
+      <button class="copy-snippet__btn" type="button" data-copy-btn title="Скопировать">
+        <i class="bi bi-clipboard"></i>
+      </button>
+    </div>
     {% endif %}
+          {# <div class="data-item"> #}
+        {# <div class="data-label">КадАрбитр</div> #}
+        {# <div class="data-value"> #}
+          {# <a href="{{ case.link }}" target="_blank" rel="noopener noreferrer"> #}
+            {# Перейти к делу <i class="bi bi-box-arrow-up-right" style="font-size: 0.85em;"></i> #}
+          {# </a> #}
+        {# </div> #}
+      {# </div> #}
     {% if court_names %}
       <div class="data-item">
         <div class="data-label">Суд</div>

@@ -14,8 +14,7 @@ from shared.celery_tasks.task_manager import parsing_task, start_efrsb_parsing
 from shared.config.tasks_config import celery_app
 from shared.config.db.models import User
 from shared.config.logger_config import fastapi_logger
-# from worker_patchright.utils.run_parsing import run_efrsb_parsing
-# from worker_playwright.utils.run_parsing import run_playwright_parsing
+
 from shared.utils.exceptions import AccessForbidden
 
 
