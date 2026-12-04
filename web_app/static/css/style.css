@@ -8,20 +8,6 @@
     background-color: rgb(252, 250, 224);
 }
 
-/* Картинка в левой части колонки */
-/* .nav-placeholder {
-    position: sticky;
-    top: 20px;                       
-    height: calc(100vh - 10px);      
-    padding: 1rem;
-    background-image: url("/static/img/femi1.png");
-    background-size: cover;          
-    background-position: center;
-    background-repeat: no-repeat;
-} */
-/* .case-item{
-    color: #1e1e1e;  
-} */
 .case-link {
     position: relative;   
     color: #393939;          
@@ -60,58 +46,6 @@
 @property --bx3  { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
 @property --by3  { syntax: "<percentage>"; inherits: false; initial-value: 88%; }
 
-.hero-banner {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 0.5rem;
-  background: #0f2e86;           /* фолбэк, если фильтр не сработает */
-  min-height: 220px;
-}
-
-/* ---------- Фон ---------- */
-.hero-banner::before {
-  content: "";
-  position: absolute;
-  inset: -10%;                    /* запас под вращение */
-  z-index: 0;
-  background:
-    /* 0. мягкое затемнение по центру — чтобы текст читался */
-    radial-gradient(ellipse at center,
-        rgba(15,46,134,.55) 0%, transparent 60%),
-
-    /* 1. три «лужицы», которые медленно плавают */
-    radial-gradient(42% 46% at var(--bx1) var(--by1),
-        rgba(122,152,255,.95), transparent 65%),
-    radial-gradient(46% 50% at var(--bx2) var(--by2),
-        rgba(150,110,245,.90), transparent 68%),
-    radial-gradient(38% 44% at var(--bx3) var(--by3),
-        rgba(58, 95,217,.95), transparent 70%),
-
-    /* 2. конус, вращающийся по периметру */
-    conic-gradient(from var(--spin) at 100% 230%,
-        #4a61f7, #7a98ff, #966ef5,
-        #182e86, #3a5fd9, #4a61f7),
-
-    /* 3. базовая подложка */
-    linear-gradient(135deg, #4a61f7 0%, #0f2e86 100%);
-
-  filter: url(#gouache) blur(26px) saturate(1.15);
-  transform-origin: 50% 50%;
-
-  animation:
-    drift1     42s ease-in-out infinite alternate,
-    drift2     58s ease-in-out infinite alternate,
-    drift3     36s ease-in-out infinite alternate,
-    spinColors 120s linear infinite;
-}
-
-/* Контент поверх всего */
-.hero-banner > * {
-  position: relative;
-  z-index: 2;
-}
-
 /* ---------- анимация вращения ---------- */
 @keyframes spinColors { to { --spin: 360deg; } }
 
@@ -130,9 +64,4 @@
   0%   { --bx3: 50%; --by3: 90%; }
   50%  { --bx3: 14%; --by3: 14%; }
   100% { --bx3: 86%; --by3: 46%; }
-}
-
-/* ---------- Доступность ---------- */
-@media (prefers-reduced-motion: reduce) {
-  .hero-banner::before { animation: none; }
 }

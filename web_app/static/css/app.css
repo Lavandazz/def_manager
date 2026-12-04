@@ -12,6 +12,7 @@
 
   --accent-green:   #10A37F;
   --accent-azure:   #2B8FFF;
+  --accent-telega:   #7b3ffcbb;
 
   --bs-body-bg:     var(--white);
   --bs-body-color:  var(--ink);
@@ -534,17 +535,17 @@ body::before {
 }
 
 .footer-legal .telegram-link {
-  color: var(--accent-azure);
+  color: var(--accent-telega);
   text-decoration: none;
   border-bottom: 1px solid transparent;
   transition: border-color 0.15s ease;
 }
 .footer-legal .telegram-link:hover {
-  border-bottom-color: var(--accent-azure);
+  border-bottom-color: var(--accent-telega);
 }
 .footer-legal .telegram-link:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--accent-azure);
+  box-shadow: 0 0 0 2px var(--accent-telega);
   border-radius: 2px;
 }
 
@@ -597,3 +598,4 @@ body::before {
   color: #198754;
   opacity: 1;
 }
+
