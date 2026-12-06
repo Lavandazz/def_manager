@@ -98,8 +98,14 @@ async def test_user_service_password_change():
     service = UserService(repository)
     user = SimpleNamespace(id=1, hashed_password="old-hash")
 
-    with patch("shared.core.services.user_service.PasswordHasher.verify_password", return_value=True):
-        with patch("shared.core.services.user_service.PasswordHasher.hash_password", return_value="new-hash"):
+    with patch(
+        "shared.core.services.user_service.PasswordHasher.verify_password",
+        return_value=True,
+    ):
+        with patch(
+            "shared.core.services.user_service.PasswordHasher.hash_password",
+            return_value="new-hash",
+        ):
             assert await service.change_password(user, "old", "new") is True
 
     repository.update_user.assert_awaited_once()

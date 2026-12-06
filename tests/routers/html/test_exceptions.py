@@ -5,7 +5,9 @@ from web_app.routers.html.exceptions import user_not_found_handler
 
 
 async def test_user_not_found_handler_redirects_for_html():
-    request = Request({"type": "http", "method": "GET", "path": "/user/profile", "headers": []})
+    request = Request(
+        {"type": "http", "method": "GET", "path": "/user/profile", "headers": []}
+    )
     exc = UserNotFoundError(1)
 
     response = await user_not_found_handler(request, exc)
@@ -15,7 +17,9 @@ async def test_user_not_found_handler_redirects_for_html():
 
 
 async def test_user_not_found_handler_json_for_api():
-    request = Request({"type": "http", "method": "GET", "path": "/api/user/1", "headers": []})
+    request = Request(
+        {"type": "http", "method": "GET", "path": "/api/user/1", "headers": []}
+    )
     exc = UserNotFoundError(1)
 
     response = await user_not_found_handler(request, exc)

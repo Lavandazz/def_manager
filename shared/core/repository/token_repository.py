@@ -31,7 +31,7 @@ class TokenAlchemyRepository(AbstractTokenRepository):
             db_logger.debug("результат проверки токена: %s", result)
 
             return result.scalar_one_or_none() is not None
-        
+
         except SQLAlchemyError as e:
             db_logger.exception("Ошибка проверки токена: %s", e)
             return False

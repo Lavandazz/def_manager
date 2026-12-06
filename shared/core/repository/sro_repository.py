@@ -9,6 +9,7 @@ class SroAlchemyRepository:
     Класс для работы базой данных через SQLAlchemy.
     Запись Sro в базу данных, получение  по id
     """
+
     def __init__(self, session):
         self.session = session
 
@@ -26,20 +27,15 @@ class SroAlchemyRepository:
             db_logger.exception("не удалось сохранить Sro в бд: %s", e)
             await self.session.rollback()
 
-
     async def get_sro_by_id(self, sro_id):
         """
         Получение данных из таблицы Sro по id
         param: sro_id
         """
-        stmt = (
-            select(Sro)
-            .where(Sro.id == sro_id)
-        )
+        stmt = select(Sro).where(Sro.id == sro_id)
         result = await self.session.execute(stmt)
         return result.scalars().first()
 
-    
     async def get_all_sro(self) -> list[Sro]:
         """
         Получение всех СРО
@@ -64,7 +60,6 @@ class SroAlchemyRepository:
             db_logger.exception("не обновить sro %s: %s", sro_id, e)
             await self.session.rollback()
             return None
-
 
     async def delete_sro(self, sro_id):
         sro = await self.session.get(Sro, sro_id)

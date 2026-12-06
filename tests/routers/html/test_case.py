@@ -12,7 +12,9 @@ class TestAddCaseForm:
         response = html_client_anon.get("/user/cases/create")
 
         assert response.status_code == 200
-        assert "Главная страница" in response.text or "Арбитражные дела" in response.text
+        assert (
+            "Главная страница" in response.text or "Арбитражные дела" in response.text
+        )
 
     def test_create_form_success(self, html_client):
         response = html_client.get("/user/cases/create")
@@ -54,7 +56,12 @@ class TestAddCase:
         mock_case_service.add_case.assert_not_awaited()
 
     def test_add_case_success(
-        self, html_client_full, mock_debtor_service, mock_case_service, mock_debtor, html_case
+        self,
+        html_client_full,
+        mock_debtor_service,
+        mock_case_service,
+        mock_debtor,
+        html_case,
     ):
         mock_debtor_service.add_debtor.return_value = mock_debtor
         mock_case_service.add_case.return_value = html_case
@@ -84,9 +91,7 @@ class TestCaseDetail:
         assert response.status_code == 200
         assert "Необходимо авторизоваться" in response.text
 
-    def test_case_detail_success(
-        self, html_client_full, mock_case_service, html_case
-    ):
+    def test_case_detail_success(self, html_client_full, mock_case_service, html_case):
         html_case.courts = []
         mock_case_service.get_case.return_value = html_case
         mock_case_service.get_case_documents_paginated.return_value = ([], 0)
@@ -97,7 +102,9 @@ class TestCaseDetail:
         assert html_case.number_case in response.text
         assert html_case.debtor.name in response.text
         mock_case_service.get_case.assert_awaited_once_with(case_id=1)
-        mock_case_service.get_case_documents_paginated.assert_awaited_once_with(1, 1, 10)
+        mock_case_service.get_case_documents_paginated.assert_awaited_once_with(
+            1, 1, 10
+        )
 
     def test_case_detail_not_found(self, html_client_full, mock_case_service):
         mock_case_service.get_case.return_value = None
@@ -179,7 +186,9 @@ class TestGenerateDocumentsGet:
         assert response.status_code == 404
         assert "Дело не найдено" in response.text
 
-    def test_generate_form_success(self, html_client_full, mock_case_service, html_case):
+    def test_generate_form_success(
+        self, html_client_full, mock_case_service, html_case
+    ):
         mock_case_service.get_case_for_documents.return_value = html_case
 
         response = html_client_full.get("/user/cases/generate_documents/1")
@@ -343,9 +352,7 @@ class TestDownloadDocument:
         assert response.status_code == 401
         assert "Необходимо авторизоваться" in response.text
 
-    def test_download_debtor_not_found(
-        self, html_client_full, mock_debtor_service
-    ):
+    def test_download_debtor_not_found(self, html_client_full, mock_debtor_service):
         mock_debtor_service.get_short_debtor.return_value = None
 
         response = html_client_full.get("/user/cases/download/10")
@@ -358,7 +365,9 @@ class TestDownloadDocument:
         doc_service = html_client_full.app.dependency_overrides[get_document_service]()
         d_obj = SimpleNamespace(id=10, name="Иванов Иван Иванович")
         d_service.get_short_debtor.return_value = d_obj
-        doc_service.get_documents_path.side_effect = DocumentsDirNotFound(Path("/tmp/missing"))
+        doc_service.get_documents_path.side_effect = DocumentsDirNotFound(
+            Path("/tmp/missing")
+        )
 
         response = html_client_full.get("/user/cases/download/10")
 
