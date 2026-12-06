@@ -131,6 +131,13 @@ async def case_detail(
             },
         )
     case = await case_service.get_case(case_id=case_id)  # возврат Case по id
+    if not case:
+        return templates.TemplateResponse(
+            request,
+            "index.html",
+            context={"message": "Дело не найдено"},
+            status_code=404,
+        )
     court_names = list(dict.fromkeys(court.name for court in case.courts if court.name))
 
     # Получаем документы с пагинацией

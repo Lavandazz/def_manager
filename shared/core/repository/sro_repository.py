@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 
 from shared.config.db.models import Sro
@@ -67,6 +66,15 @@ class SroAlchemyRepository:
             return None
 
 
-    async def delete_sro(self, param):
-        pass
-        
+    async def delete_sro(self, sro_id):
+        sro = await self.session.get(Sro, sro_id)
+        if sro is None:
+            return False
+        try:
+            await self.session.delete(sro)
+            await self.session.commit()
+            return True
+        except Exception as e:
+            await self.session.rollback()
+            db_logger.exception("Не удалось удалить СРО %s: %s", sro_id, e)
+            return False

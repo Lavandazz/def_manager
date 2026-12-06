@@ -1,6 +1,10 @@
-from unittest.mock import patch
+from io import BytesIO
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+from types import SimpleNamespace
 
-from shared.utils.exceptions import AccessForbidden
+from shared.utils.exceptions import AccessForbidden, DocumentsDirNotFound
+from web_app.utils.dependensy import get_debtor_service, get_document_service
 
 
 class TestAddCaseForm:
@@ -83,6 +87,7 @@ class TestCaseDetail:
     def test_case_detail_success(
         self, html_client_full, mock_case_service, html_case
     ):
+        html_case.courts = []
         mock_case_service.get_case.return_value = html_case
         mock_case_service.get_case_documents_paginated.return_value = ([], 0)
 
@@ -93,6 +98,26 @@ class TestCaseDetail:
         assert html_case.debtor.name in response.text
         mock_case_service.get_case.assert_awaited_once_with(case_id=1)
         mock_case_service.get_case_documents_paginated.assert_awaited_once_with(1, 1, 10)
+
+    def test_case_detail_not_found(self, html_client_full, mock_case_service):
+        mock_case_service.get_case.return_value = None
+
+        response = html_client_full.get("/user/cases/999")
+
+        assert response.status_code == 404
+        assert "Дело не найдено" in response.text
+
+    def test_case_detail_pagination(
+        self, html_client_full, mock_case_service, html_case
+    ):
+        html_case.courts = []
+        mock_case_service.get_case.return_value = html_case
+        mock_case_service.get_case_documents_paginated.return_value = ([], 25)
+
+        response = html_client_full.get("/user/cases/1?page=2&size=5")
+
+        assert response.status_code == 200
+        mock_case_service.get_case_documents_paginated.assert_awaited_once_with(1, 2, 5)
 
 
 class TestDeleteCase:
@@ -168,77 +193,191 @@ class TestGenerateDocumentsPost:
     def test_generate_post_unauthorized(self, html_client_anon_services):
         response = html_client_anon_services.post(
             "/user/cases/generate_documents/1",
-            data={"region_court": "Московской области"},
+            data={"template": "requests", "region_court": "Московской области"},
         )
 
         assert response.status_code == 401
         assert "Необходимо авторизоваться" in response.text
+
+    def test_generate_post_missing_template(self, html_client_full):
+        response = html_client_full.post(
+            "/user/cases/generate_documents/1",
+            data={"region_court": "Московской области"},
+        )
+
+        assert response.status_code == 422
 
     def test_generate_post_not_found(self, html_client_full, mock_case_service):
         mock_case_service.get_case_for_documents.return_value = None
 
         response = html_client_full.post(
             "/user/cases/generate_documents/1",
-            data={"region_court": "Московской области"},
+            data={"template": "requests", "region_court": "Московской области"},
         )
 
         assert response.status_code == 404
         assert "Дело не найдено" in response.text
 
-    def test_generate_post_success(
-        self, html_client_full, mock_case_service, mock_document_service, html_case
+    def _mock_context_builder(self):
+        builder = MagicMock()
+        builder.build_requests_context.return_value = {
+            "debtor_full_name": "Иванов Иван Иванович"
+        }
+        builder.build_bank_contexts.return_value = [{"bank": "test"}]
+        return builder
+
+    def test_generate_post_requests(
+        self,
+        html_client_full,
+        mock_case_service,
+        mock_document_service,
+        mock_user_service,
+        mock_user,
+        html_case,
     ):
         html_case.debtor.accounts = []
         mock_case_service.get_case_for_documents.return_value = html_case
+        mock_user_service.get_user_profile.return_value = mock_user
+        mock_document_service.generate_request_doc.return_value = []
+
+        with patch(
+            "web_app.routers.html.case.ContextBuilder",
+            return_value=self._mock_context_builder(),
+        ):
+            response = html_client_full.post(
+                "/user/cases/generate_documents/1",
+                data={"template": "requests", "region_court": "Московской области"},
+            )
+
+        assert response.status_code == 200
+        assert "Документы успешно сгенерированы" in response.text
+        mock_document_service.generate_request_doc.assert_awaited_once()
+        mock_document_service.generate_banks_docs.assert_not_awaited()
+
+    def test_generate_post_bank(
+        self,
+        html_client_full,
+        mock_case_service,
+        mock_document_service,
+        mock_user_service,
+        mock_user,
+        html_case,
+    ):
+        html_case.debtor.accounts = []
+        mock_case_service.get_case_for_documents.return_value = html_case
+        mock_user_service.get_user_profile.return_value = mock_user
+        mock_document_service.generate_banks_docs.return_value = []
+
+        with patch(
+            "web_app.routers.html.case.ContextBuilder",
+            return_value=self._mock_context_builder(),
+        ):
+            response = html_client_full.post(
+                "/user/cases/generate_documents/1",
+                data={"template": "bank"},
+            )
+
+        assert response.status_code == 200
+        mock_document_service.generate_banks_docs.assert_awaited_once()
+        mock_document_service.generate_request_doc.assert_not_awaited()
+
+    def test_generate_post_both(
+        self,
+        html_client_full,
+        mock_case_service,
+        mock_document_service,
+        mock_user_service,
+        mock_user,
+        html_case,
+    ):
+        html_case.debtor.accounts = []
+        mock_case_service.get_case_for_documents.return_value = html_case
+        mock_user_service.get_user_profile.return_value = mock_user
         mock_document_service.generate_request_doc.return_value = []
         mock_document_service.generate_banks_docs.return_value = []
 
-        response = html_client_full.post(
-            "/user/cases/generate_documents/1",
-            data={"region_court": "Московской области"},
-        )
+        with patch(
+            "web_app.routers.html.case.ContextBuilder",
+            return_value=self._mock_context_builder(),
+        ):
+            response = html_client_full.post(
+                "/user/cases/generate_documents/1",
+                data={"template": "both"},
+            )
 
         assert response.status_code == 200
-        assert html_case.number_case in response.text
         mock_document_service.generate_request_doc.assert_awaited_once()
         mock_document_service.generate_banks_docs.assert_awaited_once()
 
+    def test_generate_post_error(
+        self,
+        html_client_full,
+        mock_case_service,
+        mock_document_service,
+        mock_user_service,
+        mock_user,
+        html_case,
+    ):
+        html_case.debtor.accounts = []
+        mock_case_service.get_case_for_documents.return_value = html_case
+        mock_user_service.get_user_profile.return_value = mock_user
+        mock_document_service.generate_request_doc.side_effect = RuntimeError("fail")
+
+        with patch(
+            "web_app.routers.html.case.ContextBuilder",
+            return_value=self._mock_context_builder(),
+        ):
+            response = html_client_full.post(
+                "/user/cases/generate_documents/1",
+                data={"template": "requests"},
+            )
+
+        assert response.status_code == 500
+        assert "Ошибка генерации" in response.text
+
 
 class TestDownloadDocument:
-    def test_download_unauthorized(self, html_client_anon):
-        response = html_client_anon.get("/user/cases/download/subdir/file.docx")
+    def test_download_unauthorized(self, html_client_anon_services):
+        response = html_client_anon_services.get("/user/cases/download/10")
 
         assert response.status_code == 401
         assert "Необходимо авторизоваться" in response.text
 
-    def test_download_path_traversal(self, html_client):
-        response = html_client.get("/user/cases/download/../etc/passwd")
+    def test_download_debtor_not_found(
+        self, html_client_full, mock_debtor_service
+    ):
+        mock_debtor_service.get_short_debtor.return_value = None
 
-        # либо 400 от нашей проверки, либо 404 от роутинга
-        assert response.status_code in (400, 404)
-
-    def test_download_bad_filename(self, html_client):
-        response = html_client.get("/user/cases/download/sub..dir/file.docx")
-
-        assert response.status_code == 400
-        assert "Некорректный путь" in response.text
-
-    def test_download_not_found(self, html_client, tmp_path, monkeypatch):
-        monkeypatch.setattr("web_app.routers.html.case.OUTPUT_DIR", tmp_path)
-
-        response = html_client.get("/user/cases/download/subdir/missing.docx")
+        response = html_client_full.get("/user/cases/download/10")
 
         assert response.status_code == 404
-        assert "Файл не найден" in response.text
+        assert "Должник не найден" in response.text
 
-    def test_download_success(self, html_client, tmp_path, monkeypatch):
-        monkeypatch.setattr("web_app.routers.html.case.OUTPUT_DIR", tmp_path)
-        subdir = tmp_path / "subdir"
-        subdir.mkdir()
-        file_path = subdir / "doc.docx"
-        file_path.write_bytes(b"PK fake docx")
+    def test_download_docs_dir_missing(self, html_client_full):
+        d_service = html_client_full.app.dependency_overrides[get_debtor_service]()
+        doc_service = html_client_full.app.dependency_overrides[get_document_service]()
+        d_obj = SimpleNamespace(id=10, name="Иванов Иван Иванович")
+        d_service.get_short_debtor.return_value = d_obj
+        doc_service.get_documents_path.side_effect = DocumentsDirNotFound(Path("/tmp/missing"))
 
-        response = html_client.get("/user/cases/download/subdir/doc.docx")
+        response = html_client_full.get("/user/cases/download/10")
+
+        assert response.status_code == 404
+        assert "Сначала сгенерируйте документы" in response.text
+
+    def test_download_success(self, html_client_full):
+        d_service = html_client_full.app.dependency_overrides[get_debtor_service]()
+        doc_service = html_client_full.app.dependency_overrides[get_document_service]()
+        d_obj = SimpleNamespace(id=10, name="Иванов Иван Иванович")
+        d_service.get_short_debtor.return_value = d_obj
+        doc_service.get_documents_path.return_value = "/tmp/docs"
+        doc_service.zip_folder = MagicMock(return_value=BytesIO(b"PK zip content"))
+
+        response = html_client_full.get("/user/cases/download/10")
 
         assert response.status_code == 200
-        assert response.content == b"PK fake docx"
+        assert response.headers["content-type"].startswith("application/zip")
+        assert response.content == b"PK zip content"
+        d_service.get_short_debtor.assert_awaited_once_with(user_id=1, debtor_id=10)
+        doc_service.get_documents_path.assert_awaited_once()
+        doc_service.zip_folder.assert_called_once_with("/tmp/docs")

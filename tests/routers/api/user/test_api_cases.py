@@ -34,7 +34,7 @@ class TestAddCase:
 
         with TestClient(test_app) as client:
             response = client.post(
-                "/api/cases/cases/add_case",
+                "/api/cases/add_case",
                 json={
                     "number_case": "A40-12345/2024",
                     "debtor": "ООО Тест",
@@ -59,7 +59,7 @@ class TestAddCase:
 
         with TestClient(test_app) as client:
             response = client.post(
-                "/api/cases/cases/add_case",
+                "/api/cases/add_case",
                 json={
                     "number_case": "A40-12345/2024",
                     "debtor": "ООО Тест",
@@ -74,7 +74,7 @@ class TestAddCase:
 
     def test_add_case_validation_error(self, client_with_case_service):
         response = client_with_case_service.post(
-            "/api/cases/cases/add_case",
+            "/api/cases/add_case",
             json={"number_case": "A40-12345/2024"},
         )
 

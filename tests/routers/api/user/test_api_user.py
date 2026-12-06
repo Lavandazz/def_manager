@@ -97,13 +97,16 @@ class TestLogin:
         mock_user.hashed_password = PasswordHasher.hash_password(password)
         mock_user_service.get_user.return_value = mock_user
 
-        with patch("app.routers.api.user.api_user.AuthTokenService") as mock_auth_cls:
+        with patch(
+            "web_app.routers.api.user.api_user.AuthTokenService"
+        ) as mock_auth_cls:
             mock_auth = mock_auth_cls.return_value
             mock_auth.create_token.side_effect = ["access-token", "refresh-token"]
 
             response = client_with_user_service.post(
                 "/api/user/login",
                 json={
+                    "username": mock_user.username,
                     "email": mock_user.email,
                     "password": password,
                     "telegram_id": mock_user.telegram_id,
@@ -121,7 +124,12 @@ class TestLogin:
     def test_login_empty_fields(self, client_with_user_service):
         response = client_with_user_service.post(
             "/api/user/login",
-            json={"email": "test@example.com", "password": "", "telegram_id": 1},
+            json={
+                "username": "testuser",
+                "email": "test@example.com",
+                "password": "",
+                "telegram_id": 1,
+            },
         )
 
         assert response.status_code == 400
@@ -130,18 +138,26 @@ class TestLogin:
     def test_login_invalid_email_format(self, client_with_user_service):
         response = client_with_user_service.post(
             "/api/user/login",
-            json={"email": "", "password": "secret123", "telegram_id": 1},
+            json={
+                "username": "testuser",
+                "email": "",
+                "password": "secret123",
+                "telegram_id": 1,
+            },
         )
 
         assert response.status_code == 422
 
-    def test_login_invalid_credentials(self, client_with_user_service, mock_user_service, mock_user):
+    def test_login_invalid_credentials(
+        self, client_with_user_service, mock_user_service, mock_user
+    ):
         mock_user.hashed_password = PasswordHasher.hash_password("correct-password")
         mock_user_service.get_user.return_value = mock_user
 
         response = client_with_user_service.post(
             "/api/user/login",
             json={
+                "username": mock_user.username,
                 "email": mock_user.email,
                 "password": "wrong-password",
                 "telegram_id": mock_user.telegram_id,
@@ -157,6 +173,7 @@ class TestLogin:
         response = client_with_user_service.post(
             "/api/user/login",
             json={
+                "username": "missing",
                 "email": "missing@example.com",
                 "password": "secret123",
                 "telegram_id": 1,

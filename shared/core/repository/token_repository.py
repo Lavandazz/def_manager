@@ -37,4 +37,17 @@ class TokenAlchemyRepository(AbstractTokenRepository):
             return False
 
     async def delete(self, token):
-        pass
+        try:
+            result = await self.session.execute(
+                select(BlackListToken).where(BlackListToken.token == token)
+            )
+            item = result.scalar_one_or_none()
+            if item is None:
+                return False
+            await self.session.delete(item)
+            await self.session.commit()
+            return True
+        except SQLAlchemyError as e:
+            await self.session.rollback()
+            db_logger.exception("Ошибка удаления токена из черного списка: %s", e)
+            return False

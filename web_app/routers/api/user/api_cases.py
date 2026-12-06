@@ -39,7 +39,7 @@ async def add_case(
     if user:
         new_case = Case(
             number_case=case.number_case,
-            debtor=case.debtor,
+            debtor_name=case.debtor,
             id_user=user.id
         )
         exist_case = await case_service.add_case(new_case)

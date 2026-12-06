@@ -77,15 +77,30 @@ class CourtSessionAlchemyRepository(AbstractCourtRepository):
 
 
     async def update(self, param):
-        pass
+        if param is None:
+            return None
+        try:
+            merged = await self.session.merge(param)
+            await self.session.commit()
+            await self.session.refresh(merged)
+            return merged
+        except Exception as e:
+            await self.session.rollback()
+            db_logger.exception("Ошибка обновления заседания суда: %s", e)
+            return None
 
     async def delete(self, date):
         try:
             stmt = select(CourtSession).where(CourtSession.date_court < date)
             result = await self.session.execute(stmt)
-            # return result.scalars().delete()
-            db_logger.info("На удаление %s старых заседаний суда", result.rowcount)
-            return result.scalars().all()
+            sessions = result.scalars().all()
+            count = len(sessions)
+            for court_session in sessions:
+                await self.session.delete(court_session)
+            await self.session.commit()
+            db_logger.info("Удалено старых заседаний суда: %s", count)
+            return count
         except Exception as e:
-            db_logger.error("Ошибка при удалении даты суда", e)
-    
+            await self.session.rollback()
+            db_logger.exception("Ошибка при удалении даты суда: %s", e)
+            return 0

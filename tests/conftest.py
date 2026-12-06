@@ -13,6 +13,7 @@ from web_app.routers.html.courts import router as court_router
 from web_app.routers.html.debtor import router as debtor_router
 from web_app.routers.html.help import router as help_router
 from web_app.routers.html.index import router as main_router
+from web_app.routers.html.parser_rout import router as parser_router
 from web_app.routers.html.user import router as user_router
 from web_app.utils.dependensy import (
     get_bank_service,
@@ -50,6 +51,7 @@ def create_html_test_app() -> FastAPI:
     test_app.include_router(case_router, prefix="/user/cases")
     test_app.include_router(court_router, prefix="/user/courts")
     test_app.include_router(debtor_router, prefix="/user/debtor")
+    test_app.include_router(parser_router, prefix="/parsing")
     return test_app
 
 
