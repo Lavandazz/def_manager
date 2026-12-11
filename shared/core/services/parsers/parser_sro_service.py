@@ -1,5 +1,7 @@
 
-from fastapi import HTTPException
+# from fastapi import HTTPException
+
+from http.client import HTTPException
 
 from shared.config.db.models import Sro, User
 from shared.config.schemas.user_schemas import UserEfrsbSchema

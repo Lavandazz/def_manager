@@ -1,7 +1,7 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from shared.utils.exceptions import VerificationCodeAlreadySent
-from web_app.utils.auth.password_hasher import PasswordHasher
+from shared.utils.password_hasher import PasswordHasher
 
 
 def _sync_password_setup(mock_user_service, value: bool = False) -> None:

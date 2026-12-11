@@ -14,6 +14,7 @@ class AbstractCaseRepository(ABC):
     """
     Абстрактный класс для патерна Репозиторий.
     """
+
     @abstractmethod
     async def add_case(self, case: Case) -> Case | None:
         pass
@@ -39,6 +40,7 @@ class AbstractCourtRepository(ABC):
     """
     Абстрактный класс для патерна Репозиторий.
     """
+
     @abstractmethod
     async def add_court(self, court_session):
         pass
@@ -60,6 +62,7 @@ class AbstractTokenRepository(ABC):
     """
     Абстрактный класс для патерна Репозиторий.
     """
+
     @abstractmethod
     async def add_token(self, token):
         pass
@@ -77,12 +80,13 @@ class AbstractUserRepository(ABC):
     """
     Абстрактный класс для патерна Репозиторий.
     """
+
     @abstractmethod
     async def create_user(self, user: User) -> User | None:
         pass
 
     @abstractmethod
-    async def get_user(self,telegram_id=None, email=None) -> User | None:
+    async def get_user(self, telegram_id=None, email=None) -> User | None:
         pass
 
     @abstractmethod
@@ -90,7 +94,7 @@ class AbstractUserRepository(ABC):
         pass
 
     @abstractmethod
-    async def delete_user(self, user: User):
+    async def delete_user(self, user: User) -> bool:
         pass
 
 
@@ -98,6 +102,7 @@ class AbstractDebtorRepository(ABC):
     """
     Абстрактный класс для патерна Репозиторий.
     """
+
     @abstractmethod
     async def add_debtor(self, debtor: Debtor) -> Debtor | None:
         pass
@@ -113,4 +118,3 @@ class AbstractDebtorRepository(ABC):
     @abstractmethod
     async def delete_debtor(self, debtor_id) -> bool:
         pass
-

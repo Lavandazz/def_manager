@@ -18,22 +18,22 @@ class TokenAlchemyRepository(AbstractTokenRepository):
         try:
             self.session.add(BlackListToken(token=token))
             await self.session.commit()
-            db_logger.debug("Токен добавлен в черный список: %s", token)
+            db_logger.debug(f"Токен добавлен в черный список")
         except SQLAlchemyError as e:
             await self.session.rollback()
-            db_logger.exception("не удалось сохранить токен в бд: %s", e)
+            db_logger.exception(f"не удалось сохранить токен в бд: {e}")
 
     async def exists(self, token: str) -> bool:
         try:
             result = await self.session.execute(
                 select(BlackListToken).where(BlackListToken.token == token)
             )
-            db_logger.debug("результат проверки токена: %s", result)
+            db_logger.debug("Проверка токена пройдена")
 
             return result.scalar_one_or_none() is not None
 
         except SQLAlchemyError as e:
-            db_logger.exception("Ошибка проверки токена: %s", e)
+            db_logger.exception(f"Ошибка проверки токена: {e}")
             return False
 
     async def delete(self, token):
@@ -49,5 +49,5 @@ class TokenAlchemyRepository(AbstractTokenRepository):
             return True
         except SQLAlchemyError as e:
             await self.session.rollback()
-            db_logger.exception("Ошибка удаления токена из черного списка: %s", e)
+            db_logger.exception(f"Ошибка удаления токена из черного списка: {e}")
             return False

@@ -44,7 +44,7 @@ class AuthService:
         """
         token = request.cookies.get("access_token")
         if not token:
-            print(401, "Токен не найден в cookie")
+        
             return None
         
         try:

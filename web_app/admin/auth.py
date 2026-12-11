@@ -4,7 +4,7 @@ from starlette.requests import Request
 from shared.config.db.db_config import async_sessionmaker
 from web_app.admin.dependensy import get_user_service
 from web_app.utils.auth.auth_token import AuthTokenService
-from web_app.utils.auth.password_hasher import PasswordHasher
+from shared.utils.password_hasher import PasswordHasher
 
 
 

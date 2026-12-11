@@ -6,7 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from shared.core.services.token_service import TokenService
 from shared.core.services.user_service import UserService
 from web_app.utils.auth.auth_token import AuthTokenService
-from web_app.utils.auth.password_hasher import PasswordHasher
+from shared.utils.password_hasher import PasswordHasher
 from web_app.utils.dependensy import get_token_service, get_user_service, get_verify_user
 
 from shared.config.db.models import User

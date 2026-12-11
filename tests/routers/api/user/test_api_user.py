@@ -1,6 +1,6 @@
 from unittest.mock import AsyncMock, patch
 
-from web_app.utils.auth.password_hasher import PasswordHasher
+from shared.utils.password_hasher import PasswordHasher
 
 
 class TestGetProfile:

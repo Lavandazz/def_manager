@@ -30,7 +30,6 @@ class AuthTokenService:
             encoded = jwt.encode(data_to_encode, self.refresh_secret_key, algorithm=settings.ALGORITHM)  # Кодируем токен
         else:
             encoded = jwt.encode(data_to_encode, self.secret_key, algorithm=settings.ALGORITHM)  # Кодируем токен
-        print("новые  токен:", encoded)
         return encoded
     
 

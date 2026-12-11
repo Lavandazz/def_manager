@@ -7,7 +7,7 @@ from shared.config.schemas.case_schemas import CaseSchema
 from shared.core.services.case_service import CaseService
 from shared.core.services.user_service import UserService
 from web_app.utils.auth.auth_token import AuthTokenService
-from web_app.utils.auth.password_hasher import PasswordHasher
+from shared.utils.password_hasher import PasswordHasher
 from web_app.utils.dependensy import get_case_service, get_user_service, get_optional_user
 from shared.config.db.models import User
 from shared.config.schemas.token_schemas import AuthTokenSchema

@@ -1,6 +1,4 @@
-import asyncio
 
-from click.core import V
 from fastapi import APIRouter, Depends, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
@@ -14,7 +12,7 @@ from shared.core.services.address_service import MailAddressService
 from shared.core.services.redis_service import RedisService
 from shared.core.services.user_service import UserService
 from web_app.utils.dependensy import get_mail_service, get_optional_user, get_redis_service, get_user_service
-from web_app.utils.auth.password_hasher import PasswordHasher
+from shared.utils.password_hasher import PasswordHasher
 from shared.config.db.models import User
 from shared.config.schemas.user_schemas import UserRegistration, UserUpdateSchema
 from shared.config.logger_config import profile_logger
@@ -275,7 +273,7 @@ async def update_password(
             return templates.TemplateResponse(request, "user/profile_password.html", context, status_code=400)
     # Письмо об изменении пароля — через Celery
     if user.email:
-        print("смена пароля успешнаб письмо отправить на почту", user.email)
+        profile_logger.debug("смена пароля успешна, письмо отправить на почту", user.email)
         # subject, text, html = build_password_changed_email(user.username)
         # send_message.delay(user.email, subject, text, html)
     profile_logger.info("Пароль обновлён для user_id=%s", user.id)
@@ -343,17 +341,17 @@ async def register_user(
             # Генерируем код и сохраняем в Redis
             try:
                 code = await redis_service.generate_and_save_verification_code(email, user_data)
+                # Отправляем задачу в Celery и показываем пользователю страницу для ввода кода из письма. 
                 send_verification_email.delay(email, code)
             except VerificationCodeAlreadySent as e:
                 return templates.TemplateResponse(
                     request, "user/verify_email.html",
                     {"email": email, "message": str(e)},
                 )
-            # Отправляем задачу в Celery и показываем пользователю страницу для ввода кода из письма. 
-            # send_verification_email.delay(email, code)
+            # проверка задачи
             exists = await redis_service.redis_client.exists(f"verify:{email}")
-            print("🔑 Ключ сохранён, exists =", exists, "| ключ:", repr(f"verify:{email}"), 
-                  f"Код {code}")
+
+            profile_logger.info(f"Письмо с кодом для верификации отправлено, {exists}")
 
             # Показываем страницу ввода кода
             return templates.TemplateResponse(
@@ -385,7 +383,7 @@ async def verify_user(
     """
     # Достаём данные из Redis по email
     data = await redis_service.get_verification_data(email)
-    print("data пользователя", data)
+
     if not data:
         return templates.TemplateResponse(
             request,
@@ -395,7 +393,7 @@ async def verify_user(
 
     # Сравниваем код
     if data.get("code") != code:
-        print(f"неверный код {data.get("code")}", code)
+        profile_logger.warning(f"Введен неверный код верификации {data.get("code")} для {code}")
         return templates.TemplateResponse(
             request,
             "user/verify_email.html",
@@ -417,13 +415,12 @@ async def verify_user(
             request, "user/verify_email.html",
             {"email": email, "message": "Ошибка регистрации. Попробуйте позже."},
         )
-    print("Пользователь создан в базе данных", user, user.username, user.email, user.telegram_id)
     profile_logger.info("Зарегистрирован новый пользователь")
 
     # В этом месте необходимо запустить парсер ЕФРСБ для получения данных о СРО и сохранения их в базу данных.
     # Создаем экземпляр ParserSroDataSaver и передаем его в ParserEFRSB
     
-    # start_efrsb_parsing.delay(user_id=user.id, person_name=user.username)  # запускаем Celery задачу для парсинга ЕФРСБ
+    start_efrsb_parsing.delay(user_id=user.id, person_name=user.username)  # запускаем Celery задачу для парсинга ЕФРСБ
 
     # asyncio.run(run_efrsb_parsing(user_id=user.id, person_name=user.username))
 
