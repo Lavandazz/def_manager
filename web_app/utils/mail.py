@@ -24,13 +24,13 @@ async def send_verification_email_async(to_email: str, code: str) -> None:
     """
     html = f"""
     <p>Здравствуйте!</p>
-    <p>Ваш код подтверждения регистрации:</p>
+    <p>Ваш код подтверждения регистрации на портале Arbitr Online:</p>
     <h2 style="letter-spacing: 4px;">{code}</h2>
     <p>Код действителен 15 минут. Если вы не запрашивали регистрацию — просто проигнорируйте письмо.</p>
     """
     print("====== FastMail отправка письма ")
     message = MessageSchema(
-        subject="Подтверждение регистрации",
+        subject="Подтверждение регистрации Arbitr Online",
         recipients=[to_email],          # список email-строк, MessageSchema email принимает как список
         body=html,
         subtype=MessageType.html,
