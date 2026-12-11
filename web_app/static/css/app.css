@@ -491,6 +491,53 @@ body::before {
   margin-bottom: 1.5rem;
 }
 
+/* ---------- Подтверждение почты ---------- */
+
+.content-main--verify {
+  width: 100%;
+  max-width: 620px;
+}
+
+.verify-email-page {
+  width: 100%;
+}
+
+.verify-email-card {
+  width: 100%;
+  max-width: 620px;
+}
+
+.verify-email-card .card {
+  width: 100%;
+}
+
+.verify-email-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  box-sizing: border-box;
+  font-size: clamp(1.25rem, 4vw, 1.5rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: clamp(3px, 1.4vw, 8px);
+  padding-inline: 0.75rem;
+}
+
+@media (max-width: 575.98px) {
+  .content-main--verify,
+  .verify-email-card {
+    max-width: 100%;
+  }
+
+  .verify-email-card .card-body {
+    padding: 1.25rem !important;
+  }
+
+  .verify-email-input {
+    min-height: 52px;
+    letter-spacing: 3px;
+  }
+}
+
 /* ---------- Утилиты ---------- */
 
 .page-shell {
@@ -598,4 +645,3 @@ body::before {
   color: #198754;
   opacity: 1;
 }
-
