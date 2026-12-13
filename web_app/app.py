@@ -52,10 +52,15 @@ app.mount("/static", StaticFiles(directory=f"{WEB_APP}/static"), name="static")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=(),
+    allow_origins=[
+            "https://arbitr-on.ru",
+            "https://www.arbitr-on.ru",
+            "http://localhost:8000",
+            "http://127.0.0.1:8000",
+        ],
     allow_methods=("GET",),
-    allow_headers=(),
-    allow_credentials=False,
+    allow_headers=["*"],
+    allow_credentials=True,
     allow_origin_regex=None,
     allow_private_network=False,
     expose_headers=(),
