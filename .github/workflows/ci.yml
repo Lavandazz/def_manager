@@ -1,0 +1,37 @@
+name: Python CI
+
+on:
+  # выбираем ветку
+  push:
+    branches: ["new_stile"]
+  pull_request:
+    branches: ["new_stile"]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # выбираем сервисы 
+        service: [flower, web_app, worker-patchright, worker-playwright]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Lint with ruff
+        run: |
+          pip install ruff
+          ruff check .
+      - name: Test with pytest
+        run: |
+          pip install pytest
+          pytest
