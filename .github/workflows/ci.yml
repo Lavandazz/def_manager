@@ -16,7 +16,7 @@ jobs:
         service: [flower, web_app, worker-patchright, worker-playwright]
     defaults:
       run:
-        working-directory: services/${{ matrix.service }}
+        working-directory: ${{ matrix.service }}
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python
