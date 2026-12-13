@@ -1,18 +1,18 @@
 import enum
 from datetime import date, datetime
+from typing import Optional
 
-from typing import List, Optional
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy import (
+    TIMESTAMP,
+    BigInteger,
     Date,
     ForeignKey,
     Integer,
     Text,
-    TIMESTAMP,
     func,
-    BigInteger,
-    Enum as SQLEnum,
 )
+from sqlalchemy import Enum as SQLEnum
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
@@ -29,8 +29,8 @@ class Case(Base):
     debtor_name: Mapped[str] = mapped_column(Text, nullable=True)
     status: Mapped[int] = mapped_column(Integer, nullable=True, default=0)
     link: Mapped[str] = mapped_column(Text, nullable=True)
-    date_case: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
-    debtor_id: Mapped[Optional[int]] = mapped_column(
+    date_case: Mapped[date | None] = mapped_column(Date, nullable=True)
+    debtor_id: Mapped[int | None] = mapped_column(
         ForeignKey("debtors.id"), nullable=True
     )  # поле для связи с таблицей Debtor
 
@@ -38,7 +38,7 @@ class Case(Base):
     # связь c документами, back_populates указывает на атрибут в модели ParsDocument, который ссылается на эту модель
     pars_documents = relationship("ParsDocument", back_populates="case")
     court_sessions = relationship("CourtSession", back_populates="case")
-    courts: Mapped[List["Court"]] = relationship(
+    courts: Mapped[list["Court"]] = relationship(
         "Court",
         secondary="court_sessions",
         primaryjoin="Case.id == CourtSession.id_case",
@@ -66,13 +66,13 @@ class Debtor(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     debtor_type: Mapped[DebtorType] = mapped_column(SQLEnum(DebtorType), nullable=False)
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    inn: Mapped[Optional[int]] = mapped_column(
+    inn: Mapped[int | None] = mapped_column(
         BigInteger, nullable=True
     )  # для юрлиц обязателен, для физлиц опционален
-    snils: Mapped[Optional[int]] = mapped_column(
+    snils: Mapped[int | None] = mapped_column(
         BigInteger, nullable=True
     )  # только для физлиц
-    birthday: Mapped[Optional[date]] = mapped_column(
+    birthday: Mapped[date | None] = mapped_column(
         Date, nullable=True
     )  # только для физлиц
 
@@ -97,7 +97,7 @@ class Debtor(Base):
     )
 
     # Обратная связь с делами
-    cases: Mapped[List["Case"]] = relationship("Case", back_populates="debtor")
+    cases: Mapped[list["Case"]] = relationship("Case", back_populates="debtor")
 
     def __repr__(self) -> str:
         return f"<Debtor id={self.id} name={self.name!r} inn={self.inn} snils={self.snils}>"
@@ -114,26 +114,26 @@ class User(Base):
     telegram_id: Mapped[int] = mapped_column(Integer, unique=True, nullable=True)
 
     #  Данные арбитражного управляющего (из карточки EFRSB)
-    inn: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    snils: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    reg_num: Mapped[Optional[str]] = mapped_column(
+    inn: Mapped[str | None] = mapped_column(Text, nullable=True)
+    snils: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reg_num: Mapped[str | None] = mapped_column(
         Text, nullable=True
     )  # Рег. номер в Росреестре
-    reg_date: Mapped[Optional[date]] = mapped_column(
+    reg_date: Mapped[date | None] = mapped_column(
         Date, nullable=True
     )  # Дата регистрации
-    date_begin: Mapped[Optional[date]] = mapped_column(
+    date_begin: Mapped[date | None] = mapped_column(
         Date, nullable=True
     )  # Дата вступления в СРО
 
     #  Связь с СРО (многие User - один Sro)
-    sro_id: Mapped[Optional[int]] = mapped_column(ForeignKey("sro.id"), nullable=True)
+    sro_id: Mapped[int | None] = mapped_column(ForeignKey("sro.id"), nullable=True)
     sro: Mapped[Optional["Sro"]] = relationship(
         back_populates="users"
     )  #  ссылается на Sro.users
 
     #  Почтовый адрес для корреспонденции
-    mail_address_id: Mapped[Optional[int]] = mapped_column(
+    mail_address_id: Mapped[int | None] = mapped_column(
         ForeignKey("mail_address.id"), nullable=True
     )
     mail_address: Mapped[Optional["MailAddress"]] = relationship()
@@ -330,7 +330,7 @@ class Bank(Base):
     mail_address: Mapped["MailAddress"] = relationship(
         cascade="all, delete-orphan",
         single_parent=True,
-    )  #
+    )
     accounts: Mapped[list["Account"]] = relationship(back_populates="bank")
 
     def __repr__(self) -> str:
@@ -364,20 +364,20 @@ class Sro(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
 
     name: Mapped[str] = mapped_column(Text, nullable=False)  # Наименование
-    reg_num: Mapped[Optional[str]] = mapped_column(
+    reg_num: Mapped[str | None] = mapped_column(
         Text, nullable=True
     )  # Регистрационный номер как текст, тк номер начинается с нулей
-    reg_date: Mapped[Optional[date]] = mapped_column(
+    reg_date: Mapped[date | None] = mapped_column(
         Date, nullable=True
     )  # Дата регистрации
-    inn: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # ИНН
-    ogrn: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # ОГРН
-    ur_address_sro: Mapped[Optional[str]] = mapped_column(
+    inn: Mapped[str | None] = mapped_column(Text, nullable=True)  # ИНН
+    ogrn: Mapped[str | None] = mapped_column(Text, nullable=True)  # ОГРН
+    ur_address_sro: Mapped[str | None] = mapped_column(
         Text, nullable=True
     )  # Адрес (по данным СРО)
-    phone: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # Телефон/Факс
-    email: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # e-mail
-    url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # сайт
+    phone: Mapped[str | None] = mapped_column(Text, nullable=True)  # Телефон/Факс
+    email: Mapped[str | None] = mapped_column(Text, nullable=True)  # e-mail
+    url: Mapped[str | None] = mapped_column(Text, nullable=True)  # сайт
 
     # Один SRO - много управляющих (User)
     users: Mapped[list["User"]] = relationship(

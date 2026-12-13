@@ -1,6 +1,6 @@
 import bcrypt
-from shared.config.utils import DEFAULT_MIGRATION_PASSWORD_HASH
 
+from shared.config.utils import DEFAULT_MIGRATION_PASSWORD_HASH
 
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 
@@ -18,7 +18,7 @@ class PasswordHasher:
         :return: хэш пароля для сохранения в бд
         """
         user_pass = bcrypt.hashpw(password.encode(), bcrypt.gensalt())
-        return user_pass.decode('utf-8')  # Преобразуем хеш в строку для хранения в бд
+        return user_pass.decode("utf-8")  # Преобразуем хеш в строку для хранения в бд
 
     @staticmethod
     def verify_password(plain_password, hashed_password):
@@ -31,9 +31,10 @@ class PasswordHasher:
         return bcrypt.checkpw(plain_password.encode(), hashed_password.encode())
 
     @staticmethod
-    def compare_password(user_hashed_password, old_password_hash=DEFAULT_MIGRATION_PASSWORD_HASH) -> bool:
+    def compare_password(
+        user_hashed_password, old_password_hash=DEFAULT_MIGRATION_PASSWORD_HASH
+    ) -> bool:
         """
         Сравнение хэша пароля пользователя со стандартным хэшем по умолчанию, либо с хэшем старого паоля
         """
         return user_hashed_password == old_password_hash
-

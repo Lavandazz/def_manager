@@ -9,6 +9,7 @@ from shared.config.db.models import (
     MailAddress,
     Region,
     ResidentialAddress,
+    Sro,
 )
 from shared.core.repository.account_repository import AccountRepository
 from shared.core.repository.address_repository import (
@@ -18,7 +19,6 @@ from shared.core.repository.address_repository import (
 from shared.core.repository.bank_repository import BankRepository
 from shared.core.repository.region_repository import RegionRepository
 from shared.core.repository.sro_repository import SroAlchemyRepository
-from shared.config.db.models import Sro
 
 
 @pytest.mark.asyncio

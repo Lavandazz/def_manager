@@ -4,9 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from shared.config.db.abstract_repository import AbstractCourtRepository
-from shared.config.db.models import CourtSession
+from shared.config.db.models import Case, CourtSession
 from shared.config.logger_config import db_logger
-from shared.config.db.models import Case
 
 
 class CourtSessionAlchemyRepository(AbstractCourtRepository):
@@ -23,7 +22,7 @@ class CourtSessionAlchemyRepository(AbstractCourtRepository):
             self.session.add(court_session)
             await self.session.commit()
             return court_session
-        except Exception as e:
+        except Exception:
             db_logger.error(
                 "Ошибка сохранения даты, места суда",
             )
@@ -54,7 +53,7 @@ class CourtSessionAlchemyRepository(AbstractCourtRepository):
             result = await self.session.execute(stmt)
             return result.scalars().all()
 
-        except Exception as e:
+        except Exception:
             db_logger.error("Ошибка при получении даты суда")
 
     async def exists_court_session(

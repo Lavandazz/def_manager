@@ -44,7 +44,9 @@ async def test_add_debtor(session: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_get_short_debtor(session: AsyncSession, user: User, debtor: Debtor, case: Case):
+async def test_get_short_debtor(
+    session: AsyncSession, user: User, debtor: Debtor, case: Case
+):
     repo = DebtorAlchemyRepository(session)
 
     found = await repo.get_short_debtor(user_id=user.id, debtor_id=debtor.id)
@@ -84,7 +86,9 @@ async def test_get_debtor_with_user_filter(
 @pytest.mark.asyncio
 async def test_get_debtor_accounts(session: AsyncSession, debtor: Debtor):
     bank = await _create_bank(session)
-    account = Account(number="40817810000000000001", debtor_id=debtor.id, bank_id=bank.id)
+    account = Account(
+        number="40817810000000000001", debtor_id=debtor.id, bank_id=bank.id
+    )
     session.add(account)
     await session.commit()
 

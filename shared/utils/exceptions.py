@@ -4,18 +4,19 @@ from anyio import Path
 
 class VerificationCodeAlreadySent(Exception):
     """Код уже отправлен, повторная отправка пока недоступна."""
-    pass
+
 
 class AccessForbidden(Exception):
     """Доступ запрещён, возможно, сайт заблокировал доступ. 403"""
-    pass
+
 
 class UserNotFoundError(Exception):
-    status_code = 401 
-    
+    status_code = 401
+
     def __init__(self, user_id: int):
         self.user_id = user_id
         super().__init__(f"Пользователь с id={user_id} не найден")
+
 
 class Forbidden(Exception):
     status_code = 403
@@ -23,6 +24,7 @@ class Forbidden(Exception):
 
 class DocumentsDirNotFound(Exception):
     """Папка должника с документами не найдена"""
+
     def __init__(self, path: Path):
         self.path = path
         super().__init__(f"Путь с path={path} не найден")

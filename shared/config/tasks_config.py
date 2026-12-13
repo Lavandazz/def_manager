@@ -29,44 +29,47 @@ task_routes	Куда класть задачу (в какую очередь)
 queue= в @app.task	Дефолтная очередь для этой таски (перебивается task_routes)
 apply_async(queue=...)	Очередь для одного конкретного вызова
 """
-import sys
-import os
-from typing import Any
 
+import os
+import sys
+from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from celery import Celery
 from celery.schedules import crontab
+
 from .settings_env import settings
 
 CASES = []
 
 celery_app = Celery(
-    'tasks',
+    "tasks",
     broker=f"redis://:{settings.REDIS_PASSWORD}@{settings.REDIS_HOST}:{settings.REDIS_PORT}/0",
-    backend=f"redis://:{settings.REDIS_PASSWORD}@{settings.REDIS_HOST}:{settings.REDIS_PORT}/1"
+    backend=f"redis://:{settings.REDIS_PASSWORD}@{settings.REDIS_HOST}:{settings.REDIS_PORT}/1",
 )
 
 # Автоматически находим задачи в модулях внутри пакета celery_tasks
-celery_app.autodiscover_tasks(['shared.celery_tasks'], related_name='task_manager')
+celery_app.autodiscover_tasks(["shared.celery_tasks"], related_name="task_manager")
 
 # Распределяем задачи по очередям
 # Слева название задачи от корня проекта, справа сама очередь
 celery_app.conf.task_routes = {
-    'shared.celery_tasks.task_manager.send_verification_email': {'queue': 'messages'},
-    'shared.celery_tasks.task_manager.send_admin_email': {'queue': 'messages'},
-    'shared.celery_tasks.task_manager.start_efrsb_parsing':     {'queue': 'parsing_efrsb'},
-    'shared.celery_tasks.task_manager.parsing_task':            {'queue': 'parsing'},
-    }
+    "shared.celery_tasks.task_manager.send_verification_email": {"queue": "messages"},
+    "shared.celery_tasks.task_manager.send_admin_email": {"queue": "messages"},
+    "shared.celery_tasks.task_manager.start_efrsb_parsing": {"queue": "parsing_efrsb"},
+    "shared.celery_tasks.task_manager.parsing_task": {"queue": "parsing"},
+}
 
 
 beat_schedule: dict[str, Any] = {}
 
-beat_schedule['parsing-all-cases-twice-a-week'] = {
-    'task': 'shared.celery_tasks.task_manager.start_parsing_all_cases', # Путь к задаче
-    'schedule': crontab(day_of_week='wed,sun', hour=2, minute=0), # среда и воскресенье в 02:00
-    'options': {'queue': 'parsing'}, # Указываем очередь для самой задачи-оркестратора
+beat_schedule["parsing-all-cases-twice-a-week"] = {
+    "task": "shared.celery_tasks.task_manager.start_parsing_all_cases",  # Путь к задаче
+    "schedule": crontab(
+        day_of_week="wed,sun", hour=2, minute=0
+    ),  # среда и воскресенье в 02:00
+    "options": {"queue": "parsing"},  # Указываем очередь для самой задачи-оркестратора
 }
 # Передаем словарь для шедулера парсинга по расписанию в beat_schedule
 celery_app.conf.beat_schedule = beat_schedule

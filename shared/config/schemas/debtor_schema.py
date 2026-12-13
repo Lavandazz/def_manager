@@ -1,14 +1,19 @@
 from datetime import date, datetime
 
-from pydantic import field_validator, model_validator
-from shared.config.db.models import DebtorType
-from shared.config.schemas.address_schemas import RegionSchema, ResidentialAddress, ParsedAddress
+from pydantic import field_validator
+
+from shared.config.schemas.address_schemas import (
+    ParsedAddress,
+    RegionSchema,
+    ResidentialAddress,
+)
 from shared.config.schemas.bank_schemas import AccountSchema
 from shared.config.schemas.base import BaseSchema
 
 
 class BaseDebtor(BaseSchema):
     """Схема используется для валидации входных данных из парсера"""
+
     # debtor_type: DebtorType
     name: str
     inn: int | None = None
@@ -16,11 +21,11 @@ class BaseDebtor(BaseSchema):
     birthday: date | None = None
     birth_region: RegionSchema | None = None
     residential_address: ResidentialAddress | None = None
-    
+
 
 class DebtorSchema(BaseDebtor):
     id: int
-    
+
 
 class DebtorDetailSchema(BaseSchema):
     debtor: DebtorSchema
@@ -29,6 +34,7 @@ class DebtorDetailSchema(BaseSchema):
 
 class DebtorParsedCreate(BaseDebtor):
     """Вход из парсера: ФИО + ИНН + дата рождения + адрес."""
+
     birth_place: str | None = None
     address: ParsedAddress | None = None
 

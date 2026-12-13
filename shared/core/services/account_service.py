@@ -11,7 +11,9 @@ class AccountService:
     async def list_by_debtor(self, debtor_id: int) -> list[Account]:
         return await self.repo.list_by_debtor(debtor_id)
 
-    async def sync_accounts( self, debtor_id: int, accounts_data: list[dict] ) -> list[Account]:
+    async def sync_accounts(
+        self, debtor_id: int, accounts_data: list[dict]
+    ) -> list[Account]:
         """
         Синхронизирует счета должника с данными из формы.
 

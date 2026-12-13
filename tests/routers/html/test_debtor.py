@@ -59,7 +59,10 @@ class TestDebtorEditGet:
         assert mock_debtor.name in response.text
         assert 'name="debtor_type"' in response.text
         # action формы должен указывать на тот же путь (исправленный POST)
-        assert f'action="http://testserver/user/debtor/{mock_debtor.id}/edit"' in response.text
+        assert (
+            f'action="http://testserver/user/debtor/{mock_debtor.id}/edit"'
+            in response.text
+        )
         mock_debtor_service.get_debtor.assert_awaited_once_with(1, mock_debtor.id)
 
 
@@ -96,9 +99,7 @@ class TestDebtorEditPost:
         assert response.status_code == 200
         assert "Необходимо авторизоваться" in response.text
 
-    def test_post_success(
-        self, html_client_full, mock_debtor_service, mock_debtor
-    ):
+    def test_post_success(self, html_client_full, mock_debtor_service, mock_debtor):
         mock_debtor_service.update_debtor.return_value = mock_debtor
 
         response = html_client_full.post(

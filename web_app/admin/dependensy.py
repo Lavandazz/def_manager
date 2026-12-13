@@ -2,6 +2,7 @@
 # sqladmin не поддерживает зависимости через Fastapi Depends
 
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from shared.core.repository.user_repository import UserAlchemyRepository
 from shared.core.services.case_service import CaseService
 from shared.core.services.user_service import UserService

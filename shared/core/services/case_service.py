@@ -1,5 +1,5 @@
-
 from datetime import date
+
 from shared.utils.exceptions import AccessForbidden
 
 
@@ -7,6 +7,7 @@ class CaseService:
     """
     Сервис для работы с репозиторием (например CaseAlchemyRepository) для api.
     """
+
     def __init__(self, repository):
         self.repository = repository
 
@@ -25,10 +26,13 @@ class CaseService:
     async def get_case_by_number(self, number: str):
         case = await self.repository.find_case_by_number(number)
         return case
-    
-    async def get_cases(self, *args,) -> list[str]:
+
+    async def get_cases(
+        self,
+        *args,
+    ) -> list[str]:
         return await self.repository.get_cases()
-        
+
     async def get_user_cases(self, user_id: int):
         return await self.repository.get_cases_by_user(user_id)
 
@@ -44,13 +48,11 @@ class CaseService:
             return await self.repository.update_date(case.id, date_case)
         return case
 
-
     async def update_case_link(self, case_number: str, link: str):
         case = await self.repository.get_case_by_number(case_number)
         if case.link is None:
             return await self.repository.update_link(case.id, link)
         return case
-
 
     async def delete_case(self, user_id: int, case_id: int):
         """

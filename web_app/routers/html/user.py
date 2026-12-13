@@ -1,24 +1,28 @@
-
-from fastapi import APIRouter, Depends, Request, Form
+from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
-from web_app.utils.caches_data import get_cases_from_cache
-from web_app.utils.bank_helper import to_date_or_none, to_int_or_none
-from web_app.web_conf import templates
-
-from shared.celery_tasks.task_manager import send_verification_email, start_efrsb_parsing
+from shared.celery_tasks.task_manager import (
+    send_verification_email,
+    start_efrsb_parsing,
+)
+from shared.config.db.models import User
+from shared.config.logger_config import profile_logger
+from shared.config.schemas.user_schemas import UserRegistration, UserUpdateSchema
 from shared.core.services.address_service import MailAddressService
 from shared.core.services.redis_service import RedisService
 from shared.core.services.user_service import UserService
-from web_app.utils.dependensy import get_mail_service, get_optional_user, get_redis_service, get_user_service
-from shared.utils.password_hasher import PasswordHasher
-from shared.config.db.models import User
-from shared.config.schemas.user_schemas import UserRegistration, UserUpdateSchema
-from shared.config.logger_config import profile_logger
-
 from shared.utils.exceptions import VerificationCodeAlreadySent
-
+from shared.utils.password_hasher import PasswordHasher
+from web_app.utils.bank_helper import to_date_or_none, to_int_or_none
+from web_app.utils.caches_data import get_cases_from_cache
+from web_app.utils.dependensy import (
+    get_mail_service,
+    get_optional_user,
+    get_redis_service,
+    get_user_service,
+)
+from web_app.web_conf import templates
 
 router = APIRouter()
 
@@ -37,9 +41,11 @@ def _clean_str(value: str | None, max_len: int = 255) -> str | None:
 
 
 @router.get("/profile", tags=["profile"], response_class=HTMLResponse)
-async def get_profile(request: Request,
-                      user_service: UserService = Depends(get_user_service),
-                      user: User = Depends(get_optional_user)):
+async def get_profile(
+    request: Request,
+    user_service: UserService = Depends(get_user_service),
+    user: User = Depends(get_optional_user),
+):
     """
     Отображение данных пользователя
     :param user: данные берутся из data токена
@@ -47,38 +53,52 @@ async def get_profile(request: Request,
     """
     # Получаем данные из токена
     if not user:
-        return templates.TemplateResponse(request, "index.html", context={"message": "Пользователь не авторизован"})
+        return templates.TemplateResponse(
+            request, "index.html", context={"message": "Пользователь не авторизован"}
+        )
 
     user_profile = await user_service.get_user_profile(user_id=user.id)
     context = {
         "request": request,
-        "title": "Профиль",}
-    
+        "title": "Профиль",
+    }
+
     if user:
-        cases = await get_cases_from_cache(user_id=user.id) # получение кэша
+        cases = await get_cases_from_cache(user_id=user.id)  # получение кэша
         context["cases"] = cases
-  
+
     context["user"] = user_profile
     return templates.TemplateResponse(request, "/user/profile.html", context=context)
 
+
 @router.get("/profile/edit", response_class=HTMLResponse)
-async def edit_profile_form(request: Request, 
-                            user: User = Depends(get_optional_user),
-                            user_service: UserService = Depends(get_user_service),):
+async def edit_profile_form(
+    request: Request,
+    user: User = Depends(get_optional_user),
+    user_service: UserService = Depends(get_user_service),
+):
     if not user:
-        return templates.TemplateResponse(request, "index.html", context={"message": "Пользователь не авторизован"})
-    
-    needs_setup = PasswordHasher.compare_password(user_hashed_password=user.hashed_password)
+        return templates.TemplateResponse(
+            request, "index.html", context={"message": "Пользователь не авторизован"}
+        )
+
+    needs_setup = PasswordHasher.compare_password(
+        user_hashed_password=user.hashed_password
+    )
     if needs_setup:
         # Сначала нужно установить пароль на отдельной странице
         return RedirectResponse(url="/user/profile/password", status_code=303)
 
     user_profile = await user_service.get_user_profile(user_id=user.id)
-    return templates.TemplateResponse(request, "user/profile_edit.html", {
-        "user": user_profile,
-        "needs_password_setup": False,
-    })
-        
+    return templates.TemplateResponse(
+        request,
+        "user/profile_edit.html",
+        {
+            "user": user_profile,
+            "needs_password_setup": False,
+        },
+    )
+
 
 @router.post("/profile/edit", response_class=HTMLResponse)
 async def update_profile(
@@ -104,7 +124,8 @@ async def update_profile(
 ):
     if not user:
         return templates.TemplateResponse(
-            request, "index.html",
+            request,
+            "index.html",
             {"message": "Не авторизован"},
             status_code=401,
         )
@@ -181,7 +202,12 @@ async def update_profile(
 
     mail_address_id = None
     if address_started:
-        if cleaned_mail_index is None or not cleaned_city or not cleaned_street or not cleaned_house:
+        if (
+            cleaned_mail_index is None
+            or not cleaned_city
+            or not cleaned_street
+            or not cleaned_house
+        ):
             return _error_response(
                 "Для почтового адреса укажите индекс, город, улицу и дом"
             )
@@ -231,10 +257,14 @@ async def password_form(
 ):
     if not user:
         return RedirectResponse(url="/login", status_code=303)
-    return templates.TemplateResponse(request, "user/profile_password.html", {
-        "user": user,
-        "needs_password_setup": user_service.needs_password_setup(user),
-    })
+    return templates.TemplateResponse(
+        request,
+        "user/profile_password.html",
+        {
+            "user": user,
+            "needs_password_setup": user_service.needs_password_setup(user),
+        },
+    )
 
 
 @router.post("/profile/password", response_class=HTMLResponse)
@@ -242,7 +272,7 @@ async def update_password(
     request: Request,
     new_password: str = Form(...),
     confirm_password: str = Form(...),
-    current_password: str = Form(None),          # None — при первой установке пароля
+    current_password: str = Form(None),  # None — при первой установке пароля
     user: User = Depends(get_optional_user),
     user_service: UserService = Depends(get_user_service),
 ):
@@ -255,25 +285,37 @@ async def update_password(
     }
     # Валидация
     if len(new_password) < MIN_PASSWORD_LENGTH:
-        context["error"] = f"Пароль должен быть не короче {MIN_PASSWORD_LENGTH} символов."
-        return templates.TemplateResponse(request, "user/profile_password.html", context, status_code=400)
+        context["error"] = (
+            f"Пароль должен быть не короче {MIN_PASSWORD_LENGTH} символов."
+        )
+        return templates.TemplateResponse(
+            request, "user/profile_password.html", context, status_code=400
+        )
     if new_password != confirm_password:
         context["error"] = "Новые пароли не совпадают."
-        return templates.TemplateResponse(request, "user/profile_password.html", context, status_code=400)
+        return templates.TemplateResponse(
+            request, "user/profile_password.html", context, status_code=400
+        )
     # Установка или смена
     if needs_setup:
         await user_service.set_password(user, new_password)
     else:
         if not current_password:
             context["error"] = "Введите текущий пароль."
-            return templates.TemplateResponse(request, "user/profile_password.html", context, status_code=400)
+            return templates.TemplateResponse(
+                request, "user/profile_password.html", context, status_code=400
+            )
         ok = await user_service.change_password(user, current_password, new_password)
         if not ok:
             context["error"] = "Неверный текущий пароль."
-            return templates.TemplateResponse(request, "user/profile_password.html", context, status_code=400)
+            return templates.TemplateResponse(
+                request, "user/profile_password.html", context, status_code=400
+            )
     # Письмо об изменении пароля — через Celery
     if user.email:
-        profile_logger.debug("смена пароля успешна, письмо отправить на почту", user.email)
+        profile_logger.debug(
+            "смена пароля успешна, письмо отправить на почту", user.email
+        )
         # subject, text, html = build_password_changed_email(user.username)
         # send_message.delay(user.email, subject, text, html)
     profile_logger.info("Пароль обновлён для user_id=%s", user.id)
@@ -283,37 +325,37 @@ async def update_password(
 @router.get("/register", response_class=HTMLResponse, tags=["register"])
 async def get_register_form(
     request: Request,
-        ):
+):
     """
     Отображение формы регистрации пользователя
     """
-    return templates.TemplateResponse(request, "user/register.html", {"request": request})
-
+    return templates.TemplateResponse(
+        request, "user/register.html", {"request": request}
+    )
 
 
 @router.post("/register", tags=["register"], response_class=HTMLResponse)
 async def register_user(
     request: Request,
     username: str = Form(...),
-    telegram_id: int = Form(None),   
-    email: str = Form(...),        
-    password: str = Form(...), 
+    telegram_id: int = Form(None),
+    email: str = Form(...),
+    password: str = Form(...),
     second_password: str = Form(...),
     user_service: UserService = Depends(get_user_service),
-    redis_service: RedisService = Depends(get_redis_service)
-    ):
+    redis_service: RedisService = Depends(get_redis_service),
+):
     """
     Регистрация пользователя.
     валидации данных, получаемых от клиента при регистрации
     Проверяем совпадение паролей, существование пользователя в базе по email и username, хэшируем пароль и сохраняем в базу.
     При успешной регистрации перенаправляем на страницу логина.
-    В случае ошибок возвращаем на страницу регистрации. 
+    В случае ошибок возвращаем на страницу регистрации.
     """
 
     if password != second_password:
         return templates.TemplateResponse(
-            request, "user/register.html",
-            {"error": "Пароли не совпадают"}
+            request, "user/register.html", {"error": "Пароли не совпадают"}
         )
 
     # Проверяем существование в базе email и username
@@ -324,8 +366,7 @@ async def register_user(
         if existing_user:
             profile_logger.info("Пользователь уже существует: %s`", existing_user)
             return templates.TemplateResponse(
-                request, "user/login.html",
-                {"error": "Пользователь уже существует"}
+                request, "user/login.html", {"error": "Пользователь уже существует"}
             )
         else:
             hashed_password = PasswordHasher.hash_password(password)  # хэш пароля
@@ -340,12 +381,15 @@ async def register_user(
 
             # Генерируем код и сохраняем в Redis
             try:
-                code = await redis_service.generate_and_save_verification_code(email, user_data)
-                # Отправляем задачу в Celery и показываем пользователю страницу для ввода кода из письма. 
+                code = await redis_service.generate_and_save_verification_code(
+                    email, user_data
+                )
+                # Отправляем задачу в Celery и показываем пользователю страницу для ввода кода из письма.
                 send_verification_email.delay(email, code)
             except VerificationCodeAlreadySent as e:
                 return templates.TemplateResponse(
-                    request, "user/verify_email.html",
+                    request,
+                    "user/verify_email.html",
                     {"email": email, "message": str(e)},
                 )
             # проверка задачи
@@ -355,29 +399,29 @@ async def register_user(
 
             # Показываем страницу ввода кода
             return templates.TemplateResponse(
-                request, "user/verify_email.html",
-                {"email": email}
-              )
+                request, "user/verify_email.html", {"email": email}
+            )
 
     except Exception as e:
-        profile_logger.exception("Ошибка при проверке существования пользователя: %s", e)
-        return templates.TemplateResponse(
-            request, "user/login.html",
-            {"error": "Ошибка сервера"}
+        profile_logger.exception(
+            "Ошибка при проверке существования пользователя: %s", e
         )
- 
+        return templates.TemplateResponse(
+            request, "user/login.html", {"error": "Ошибка сервера"}
+        )
+
 
 @router.post("/verify", tags=["register"], response_class=HTMLResponse)
 async def verify_user(
     request: Request,
-    email: str = Form(...), # скрытое поле из прошлой формы
+    email: str = Form(...),  # скрытое поле из прошлой формы
     code: str = Form(...),
     user_service: UserService = Depends(get_user_service),
-    redis_service: RedisService = Depends(get_redis_service)
-    ):
+    redis_service: RedisService = Depends(get_redis_service),
+):
     """
     Верификация и регистрация пользователя в системе.
-    Принимается код, отправиленный на почту пользователя. 
+    Принимается код, отправиленный на почту пользователя.
     Достаем данные из Redis.
     Если код введен не верно, отправляем сообщение ошибку кода
     """
@@ -393,7 +437,9 @@ async def verify_user(
 
     # Сравниваем код
     if data.get("code") != code:
-        profile_logger.warning(f"Введен неверный код верификации {data.get("code")} для {code}")
+        profile_logger.warning(
+            f"Введен неверный код верификации {data.get('code')} для {code}"
+        )
         return templates.TemplateResponse(
             request,
             "user/verify_email.html",
@@ -409,18 +455,23 @@ async def verify_user(
     )
 
     # Сохраняем в бд
-    user = await user_service.create_user(user_data=user)  # сохраняем пользователя в базе данных
+    user = await user_service.create_user(
+        user_data=user
+    )  # сохраняем пользователя в базе данных
     if user is None:
         return templates.TemplateResponse(
-            request, "user/verify_email.html",
+            request,
+            "user/verify_email.html",
             {"email": email, "message": "Ошибка регистрации. Попробуйте позже."},
         )
     profile_logger.info("Зарегистрирован новый пользователь")
 
     # В этом месте необходимо запустить парсер ЕФРСБ для получения данных о СРО и сохранения их в базу данных.
     # Создаем экземпляр ParserSroDataSaver и передаем его в ParserEFRSB
-    
-    start_efrsb_parsing.delay(user_id=user.id, person_name=user.username)  # запускаем Celery задачу для парсинга ЕФРСБ
+
+    start_efrsb_parsing.delay(
+        user_id=user.id, person_name=user.username
+    )  # запускаем Celery задачу для парсинга ЕФРСБ
 
     # asyncio.run(run_efrsb_parsing(user_id=user.id, person_name=user.username))
 
@@ -429,6 +480,3 @@ async def verify_user(
         "message": "Регистрация прошла успешно",
     }
     return templates.TemplateResponse(request, "user/login.html", context)
-
-
-

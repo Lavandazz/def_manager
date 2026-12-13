@@ -2,7 +2,7 @@ from pydantic import BaseModel
 
 
 class GenerateFormData(BaseModel):
-    template: str                      # "requests" | "bank"
+    template: str  # "requests" | "bank"
     region_court: str = "Московской области"
     debtor_full_name: str = ""
     debtor_birthday: str = ""

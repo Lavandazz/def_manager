@@ -1,4 +1,3 @@
-
 from shared.core.repository.sro_repository import SroAlchemyRepository
 from shared.core.repository.user_repository import UserAlchemyRepository
 from shared.core.services.parsers.parser_sro_service import ParserSroDataSaver
@@ -16,8 +15,4 @@ def create_parser_sro_data_saver(session):
     sro_service = SroService(sro_repo)
     user_service = UserService(user_repo)
 
-
-    return ParserSroDataSaver(
-        sro_service=sro_service,
-        user_service=user_service
-    )
+    return ParserSroDataSaver(sro_service=sro_service, user_service=user_service)

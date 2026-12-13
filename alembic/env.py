@@ -1,13 +1,13 @@
 """
-После подключения инициируется база - создается базовая миграция без изменений : alembic revision -m "init_existing_db" 
+После подключения инициируется база - создается базовая миграция без изменений : alembic revision -m "init_existing_db"
 Сгенерированный файл (в папке versions/) должен содержать пустые функции upgrade() и downgrade().
-Применяется пустая миграция : alembic upgrade head. Изменений в базе не будет. 
+Применяется пустая миграция : alembic upgrade head. Изменений в базе не будет.
 В бд создастся таблица с миграциями alembic_version
 
-Далее можно менять структуру бд и создавать и применять миграции : 
-1) alembic revision --autogenerate -m "add_auth_fields" 
+Далее можно менять структуру бд и создавать и применять миграции :
+1) alembic revision --autogenerate -m "add_auth_fields"
 2) alembic upgrade head --sql - покажет sql запросы
-или alembic upgrade head 
+или alembic upgrade head
 
 * --autogenerate нельзя использовать с непустой базой, иначе будет создана заново пустая база
 * alembic downgrade -1 - понижение миграции на одну
@@ -15,12 +15,11 @@
 
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-from shared.config.settings_env import settings
-from shared.config.db.models import Base
-from alembic import context
+from sqlalchemy import engine_from_config, pool
 
+from alembic import context
+from shared.config.db.models import Base
+from shared.config.settings_env import settings
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -40,7 +39,7 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 
 # Base.metadata - содержит все таблицы наследники Base.
-# Alembic использует эту метаинформацию, чтобы сравнить текущую структуру базы данных с моделями и сгенерировать миграции 
+# Alembic использует эту метаинформацию, чтобы сравнить текущую структуру базы данных с моделями и сгенерировать миграции
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
@@ -87,9 +86,7 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata
-        )
+        context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()

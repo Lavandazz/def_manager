@@ -1,5 +1,5 @@
 from sqlalchemy import delete, select, update
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import joinedload
 
 from shared.config.db.abstract_repository import AbstractUserRepository
 from shared.config.db.models import Case, MailAddress, Role, User, UserRole
@@ -46,7 +46,9 @@ class UserAlchemyRepository(AbstractUserRepository):
         try:
             self.session.add(user)
             # await self.session.commit()
-            await self.session.flush()  # чтобы до коммита успеть привязать роль к пользователю
+            await (
+                self.session.flush()
+            )  # чтобы до коммита успеть привязать роль к пользователю
             # flush отправляет INSERT в БД (и выдаёт id), но не фиксирует
             db_logger.info(f"Сохранен новый пользователь {user.username}")
             await self.session.refresh(user)  #  id появится после refresh
@@ -131,7 +133,7 @@ class UserAlchemyRepository(AbstractUserRepository):
 
             return user  # возвращаем обновленного пользователя, чтобы использовать его данные в ответе
 
-        except Exception as e:
+        except Exception:
             await self.session.rollback()
             db_logger.exception("Ошибка при обновлении пользователя: {e}")
 

@@ -1,10 +1,10 @@
-
-from datetime import date, datetime, timedelta
 import re
+from datetime import date, datetime, timedelta
 
 
 class TextHepler:
     """Класс для работы с данными в парсинге"""
+
     @staticmethod
     def split_text(text) -> list:
         return text.replace("  ", "").split(",")
@@ -15,15 +15,17 @@ class TextHepler:
 
     @staticmethod
     def take_name(text: list) -> str:
-        return text[0] 
+        return text[0]
 
     @staticmethod
     def take_court_name(text: str) -> str:
         """Поиск названия суда из строки парсинга"""
         find_text = ["АС", "Верховный", "арбитражный", "Первая"]
         full_text = text.split()
-        court_index = [full_text.index(i) for i in find_text if i in full_text][0] # получаем индкес наименования суда
-        court_name = full_text[court_index:court_index + 3]
+        court_index = [full_text.index(i) for i in find_text if i in full_text][
+            0
+        ]  # получаем индкес наименования суда
+        court_name = full_text[court_index : court_index + 3]
 
         return " ".join(court_name)
 
@@ -35,16 +37,20 @@ class TextHepler:
         """
         print("ТЕКСТ ДЛЯ ВЫЯСНЕНИЯ ДАТЫ", text)
         list_text = text.split()
-        find_index = list_text.index('Дата')
+        find_index = list_text.index("Дата")
         find_text = list_text[find_index:]
-        text_date, time_court, hall_court = find_text[5].replace(",", ""), find_text[6].replace(",", ""), find_text[-1]
-        date_of_court = datetime.strptime(text_date, '%d.%m.%Y').date()
+        text_date, time_court, hall_court = (
+            find_text[5].replace(",", ""),
+            find_text[6].replace(",", ""),
+            find_text[-1],
+        )
+        date_of_court = datetime.strptime(text_date, "%d.%m.%Y").date()
         print(f"дата суда: {date_of_court}, время: {time_court}, место: {hall_court}")
 
         if check_date(date_of_court):
             print("дата подходит для сохранения", date_of_court)
-            return (date_of_court, time_court, hall_court) 
-        
+            return (date_of_court, time_court, hall_court)
+
         return None
 
     @staticmethod
@@ -52,8 +58,10 @@ class TextHepler:
         """Проверка даты - 1 месяц"""
         current_month = datetime.now().date()
         date_earlier = current_month - timedelta(days=30)
-        if check_date.month in (
-            date_earlier.month, current_month.month) and check_date.year == current_month.year:
+        if (
+            check_date.month in (date_earlier.month, current_month.month)
+            and check_date.year == current_month.year
+        ):
             return True
         return False
 
@@ -72,14 +80,20 @@ class TextHepler:
     def make_dict(parsed_text: str) -> dict:
         """
         Метод возвращает полученный из парсинга словарь
-        {'fio': 'Иванов Иван Иванович', 
-        'address': '111111, Россия, г. Москва, г. Москва, ул. Илимская, д. 1, кв. 111', 
-        'inn': '111111111111', 
-        'birth_date': '11.11.1966 0:00:00', 
+        {'fio': 'Иванов Иван Иванович',
+        'address': '111111, Россия, г. Москва, г. Москва, ул. Илимская, д. 1, кв. 111',
+        'inn': '111111111111',
+        'birth_date': '11.11.1966 0:00:00',
         'birth_place': None}
         """
         lines = [ln.strip() for ln in parsed_text.splitlines() if ln.strip()]
-        data = {"fio": None, "address": None, "inn": None, "birth_date": None, "birth_place": None}
+        data = {
+            "fio": None,
+            "address": None,
+            "inn": None,
+            "birth_date": None,
+            "birth_place": None,
+        }
 
         for line in lines:
             if line.lower().startswith("инн:"):
@@ -97,7 +111,6 @@ class TextHepler:
                     print("FIO", data["fio"])
         return data
 
-
     @staticmethod
     def parse_address(raw: str) -> dict:
         """
@@ -107,8 +120,13 @@ class TextHepler:
         'house': '2', 'building': None, 'flat': 247}
         """
         result: dict[str, str | int | None] = {
-            "postal": None, "region_name": None, "city": None,
-            "street": None, "house": None, "building": None, "flat": None,
+            "postal": None,
+            "region_name": None,
+            "city": None,
+            "street": None,
+            "house": None,
+            "building": None,
+            "flat": None,
         }
         cities: list[str] = []
 
@@ -122,19 +140,29 @@ class TextHepler:
             elif low.startswith(("россия", "рф")):
                 continue
             elif re.match(r"^(г\.?\s|город\s)", low):
-                cities.append(re.sub(r"^(г\.?\s*|город\s*)", "", part, flags=re.I).strip())
+                cities.append(
+                    re.sub(
+                        r"^(г\.?\s*|город\s*)", "", part, flags=re.IGNORECASE
+                    ).strip()
+                )
             elif re.match(r"^(ул\.?\s|улица\s)", low):
-                result["street"] = re.sub(r"^(ул\.?\s*|улица\s*)", "", part, flags=re.I).strip()
+                result["street"] = re.sub(
+                    r"^(ул\.?\s*|улица\s*)", "", part, flags=re.IGNORECASE
+                ).strip()
             elif re.match(r"^(д\.?\s|дом\s)", low):
-                result["house"] = re.sub(r"^(д\.?\s*|дом\s*)", "", part, flags=re.I).strip()
+                result["house"] = re.sub(
+                    r"^(д\.?\s*|дом\s*)", "", part, flags=re.IGNORECASE
+                ).strip()
             elif re.match(r"^(корп|строен)", low):
-                result["building"] = re.sub(r"^(корп|строен)\.?\s*", "", part, flags=re.I).strip()
+                result["building"] = re.sub(
+                    r"^(корп|строен)\.?\s*", "", part, flags=re.IGNORECASE
+                ).strip()
             elif re.match(r"^(кв\.?\s|квартира\s)", low):
                 m = re.search(r"\d+", part)
                 result["flat"] = int(m.group()) if m else None
 
         if cities:
-            result["city"] = cities[-1]           # последний «г. X» — это город
+            result["city"] = cities[-1]  # последний «г. X» — это город
             if len(cities) > 1:
                 result["region_name"] = cities[0]  # первый — регион
         if not result["city"]:
@@ -150,20 +178,18 @@ class TextHepler:
         raw = TextHepler.make_dict(parsed_text)
 
         payload: dict = {
-            "name":       raw.get("fio"),
-            "inn":        raw.get("inn"),
-            "birthday":   raw.get("birth_date"),
+            "name": raw.get("fio"),
+            "inn": raw.get("inn"),
+            "birthday": raw.get("birth_date"),
             "birth_place": raw.get("birth_place"),
-            "address":    None,
+            "address": None,
         }
 
         if raw.get("address"):
             try:
                 payload["address"] = TextHepler.parse_address(raw["address"])
             except ValueError as e:
-                print(
-                    "Не удалось распарсить адрес %r: %s", raw["address"], e
-                )
+                print("Не удалось распарсить адрес %r: %s", raw["address"], e)
                 payload["address"] = None
 
         return payload
@@ -177,7 +203,6 @@ class TextHepler:
         return name_parts[0], name_parts[1], name_parts[2]
 
 
-
 def check_date(date_of_court: date) -> bool:
     """Проверка даты + 2 месяца"""
     date_now = date.today()
@@ -185,9 +210,15 @@ def check_date(date_of_court: date) -> bool:
     two_month = one_month + timedelta(days=30)
 
     if (
-        (date_of_court.month == date_now.month and date_of_court.year == date_now.year) or
-        (date_of_court.month == one_month.month and date_of_court.year == one_month.year) or
-        (date_of_court.month == two_month.month and date_of_court.year == two_month.year)
+        (date_of_court.month == date_now.month and date_of_court.year == date_now.year)
+        or (
+            date_of_court.month == one_month.month
+            and date_of_court.year == one_month.year
+        )
+        or (
+            date_of_court.month == two_month.month
+            and date_of_court.year == two_month.year
+        )
     ):
         return True
     else:

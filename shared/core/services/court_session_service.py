@@ -1,4 +1,6 @@
-from shared.core.repository.court_session_repositoty import CourtSessionAlchemyRepository
+from shared.core.repository.court_session_repositoty import (
+    CourtSessionAlchemyRepository,
+)
 
 
 class CourtSessionService:
@@ -13,11 +15,11 @@ class CourtSessionService:
             court_id=court_session.court_id,
             date_court=court_session.date_court,
             time_court=court_session.time_court,
-            hall_court=court_session.hall_court
+            hall_court=court_session.hall_court,
         )
         if exists:
             print("такой суд уже в базе есть")
-            # Логируем или просто возвращаем None 
+            # Логируем или просто возвращаем None
             # return await self.repository.get_court_session(...)
             return None
         # Если данных нет, сохраняем
@@ -26,9 +28,9 @@ class CourtSessionService:
 
     async def get_courts(self, user_id):
         return await self.repository.get_courts(user_id)
-    
+
     async def get_court_by_case(self, case_id):
         return await self.repository.get_court(case_id)
-    
+
     async def delete_old_courts(self, date):
         return await self.repository.delete(date)

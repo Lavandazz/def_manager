@@ -1,7 +1,7 @@
 from io import BytesIO
 from pathlib import Path
-from unittest.mock import MagicMock, patch
 from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 from shared.utils.exceptions import AccessForbidden, DocumentsDirNotFound
 from web_app.utils.dependensy import get_debtor_service, get_document_service

@@ -1,7 +1,7 @@
 from datetime import date
 
 from sqlalchemy import desc, func, select
-from sqlalchemy.orm import selectinload
+
 from shared.config.db.models import ParsDocument
 from shared.config.logger_config import db_logger
 
@@ -22,29 +22,31 @@ class ParsDocumentAlchemyRepository:
         try:
             db_logger.debug(f"Сохраняю документ {document.document}")
             self.session.add(document)
-            await self.session.commit()   
+            await self.session.commit()
             db_logger.info(f"Сохранен документ {document.document}")
             return document
         except Exception as e:
             db_logger.error("Не удалось сохранить документ в БД: %s", e)
             await self.session.rollback()
 
-    async def exists_document(self, case_id: int, date: date, declarer: str, document_name: str) -> bool:
+    async def exists_document(
+        self, case_id: int, date: date, declarer: str, document_name: str
+    ) -> bool:
         try:
             db_logger.debug("Начинается проверка документа перед сохранением")
             stmt = select(ParsDocument).where(
                 ParsDocument.id_case == case_id,
                 ParsDocument.date == date,
                 ParsDocument.declarer == declarer,
-                ParsDocument.document == document_name)
+                ParsDocument.document == document_name,
+            )
             result = await self.session.execute(stmt.limit(1))
-            db_logger.debug(f"Окончена проверка документа перед сохранением")
+            db_logger.debug("Окончена проверка документа перед сохранением")
             return result.scalar() is not None
-        
+
         except Exception as e:
             db_logger.error(f"Ошибка при проверке документа: {e}")
             return False
-
 
     async def get_document(self, document_id: int) -> ParsDocument | None:
         """
@@ -63,8 +65,10 @@ class ParsDocumentAlchemyRepository:
         Возвращает кортеж (список документов, общее количество).
         """
         # Общее количество документов по делу
-        total_query = select(func.count()).select_from(ParsDocument).where(
-            ParsDocument.id_case == case_id
+        total_query = (
+            select(func.count())
+            .select_from(ParsDocument)
+            .where(ParsDocument.id_case == case_id)
         )
         total_result = await self.session.execute(total_query)
         total = total_result.scalar_one()
@@ -109,7 +113,9 @@ class ParsDocumentAlchemyRepository:
             return document
         except Exception as e:
             await self.session.rollback()
-            db_logger.exception("Не удалось обновить документ (id=%s): %s", document_id, e)
+            db_logger.exception(
+                "Не удалось обновить документ (id=%s): %s", document_id, e
+            )
 
     async def delete_document(self, document_id: int) -> bool:
         """
@@ -127,7 +133,7 @@ class ParsDocumentAlchemyRepository:
             return True
         except Exception as e:
             await self.session.rollback()
-            db_logger.exception("Не удалось удалить документ (id=%s): %s", document_id, e)
+            db_logger.exception(
+                "Не удалось удалить документ (id=%s): %s", document_id, e
+            )
             return False
-
-        

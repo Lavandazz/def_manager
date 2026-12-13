@@ -1,6 +1,5 @@
 from sqladmin import ModelView
-from sqlalchemy import select
-from sqlalchemy.orm import joinedload, selectinload
+
 from shared.config.db.models import (
     Account,
     Address,
@@ -56,7 +55,11 @@ def format_mail_address(mail_address):
     mail_index = _loaded(mail_address, "mail_index")
     region = _loaded(mail_address, "region")
     address = _loaded(mail_address, "address")
-    parts = [str(mail_index) if mail_index is not None else "", format_region(region), format_address(address)]
+    parts = [
+        str(mail_index) if mail_index is not None else "",
+        format_region(region),
+        format_address(address),
+    ]
     return ", ".join(part for part in parts if part)
 
 
@@ -199,7 +202,9 @@ class UserAdmin(ModelView, model=User):
 
     column_formatters = {
         User.mail_address: lambda m, a: format_mail_address(_loaded(m, "mail_address")),
-        User.sro: lambda m, a: str(_loaded(m, "sro")) if _loaded(m, "sro") is not None else "",
+        User.sro: lambda m, a: (
+            str(_loaded(m, "sro")) if _loaded(m, "sro") is not None else ""
+        ),
         User.reg_date: lambda m, a: (
             m.reg_date.strftime("%d.%m.%Y") if _loaded(m, "reg_date") else ""
         ),
@@ -304,9 +309,7 @@ class DebtorAdmin(ModelView, model=Debtor):
     }
 
     column_formatters = {
-        Debtor.debtor_type: lambda m, a: format_debtor_type(
-            _loaded(m, "debtor_type")
-        ),
+        Debtor.debtor_type: lambda m, a: format_debtor_type(_loaded(m, "debtor_type")),
         Debtor.birthday: lambda m, a: format_date(_loaded(m, "birthday")),
         Debtor.birth_region: lambda m, a: format_region(_loaded(m, "birth_region")),
         Debtor.residential_address: lambda m, a: format_residential_address(
@@ -359,6 +362,7 @@ class BankAdmin(ModelView, model=Bank):
     column_formatters = {
         Bank.mail_address: lambda m, a: format_mail_address(_loaded(m, "mail_address")),
     }
+
 
 class SroAdmin(ModelView, model=Sro):
     name = "СРО"
@@ -673,7 +677,6 @@ class MailAddressAdmin(ModelView, model=MailAddress):
         MailAddress.region: lambda m, a: format_region(_loaded(m, "region")),
         MailAddress.address: lambda m, a: format_address(_loaded(m, "address")),
     }
-
 
 
 class ResidentialAddressAdmin(ModelView, model=ResidentialAddress):

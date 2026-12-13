@@ -31,12 +31,14 @@ class TestMainPage:
         html_app.dependency_overrides[get_optional_user] = lambda: mock_user
         html_app.dependency_overrides[get_case_service] = lambda: mock_case_service
 
-        with patch(
-            "web_app.routers.html.index.save_cases_to_cache",
-            new_callable=AsyncMock,
+        with (
+            patch(
+                "web_app.routers.html.index.save_cases_to_cache",
+                new_callable=AsyncMock,
+            ),
+            TestClient(html_app) as client,
         ):
-            with TestClient(html_app) as client:
-                response = client.get("/")
+            response = client.get("/")
 
         html_app.dependency_overrides.clear()
 
@@ -56,7 +58,9 @@ class TestLoginPage:
 
 
 class TestLoginPost:
-    def test_login_success(self, html_client_anon_services, mock_user_service, mock_user):
+    def test_login_success(
+        self, html_client_anon_services, mock_user_service, mock_user
+    ):
         password = "secret123"
         mock_user.hashed_password = PasswordHasher.hash_password(password)
         mock_user_service.get_user.return_value = mock_user

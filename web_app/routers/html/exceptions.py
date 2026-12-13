@@ -1,10 +1,10 @@
 from fastapi import Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-
-from shared.utils.exceptions import UserNotFoundError
+from fastapi.responses import JSONResponse, RedirectResponse
 
 
-async def user_not_found_handler(request: Request, exc: Exception)-> JSONResponse | RedirectResponse:
+async def user_not_found_handler(
+    request: Request, exc: Exception
+) -> JSONResponse | RedirectResponse:
     status_code = getattr(exc, "status_code", 401)
 
     # Для API-запросов возвращаем JSON

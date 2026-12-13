@@ -24,7 +24,9 @@ class TestGetProfile:
         assert response.status_code == 200
         assert "Профиль пользователя" in response.text
         assert mock_user.username in response.text
-        mock_user_service.get_user_profile.assert_awaited_once_with(user_id=mock_user.id)
+        mock_user_service.get_user_profile.assert_awaited_once_with(
+            user_id=mock_user.id
+        )
 
 
 class TestEditProfileForm:
@@ -43,14 +45,20 @@ class TestEditProfileForm:
         assert response.status_code == 200
         assert "Редактирование профиля" in response.text
         assert "Данные арбитражного управляющего" in response.text
-        mock_user_service.get_user_profile.assert_awaited_once_with(user_id=mock_user.id)
+        mock_user_service.get_user_profile.assert_awaited_once_with(
+            user_id=mock_user.id
+        )
 
-    def test_edit_form_redirects_when_password_needed(self, html_client_full, mock_user):
+    def test_edit_form_redirects_when_password_needed(
+        self, html_client_full, mock_user
+    ):
         with patch(
             "web_app.routers.html.user.PasswordHasher.compare_password",
             return_value=True,
         ):
-            response = html_client_full.get("/user/profile/edit", follow_redirects=False)
+            response = html_client_full.get(
+                "/user/profile/edit", follow_redirects=False
+            )
 
         assert response.status_code == 303
         assert response.headers["location"] == "/user/profile/password"
@@ -71,7 +79,9 @@ class TestUpdateProfile:
         assert response.status_code == 401
         assert "Не авторизован" in response.text
 
-    def test_update_empty_password(self, html_client_full, mock_user_service, mock_user):
+    def test_update_empty_password(
+        self, html_client_full, mock_user_service, mock_user
+    ):
         mock_user.hashed_password = PasswordHasher.hash_password("correct")
         mock_user_service.get_user_profile.return_value = mock_user
 
@@ -88,7 +98,9 @@ class TestUpdateProfile:
         assert "Введите пароль для подтверждения изменений" in response.text
         mock_user_service.update_profile.assert_not_awaited()
 
-    def test_update_wrong_password(self, html_client_full, mock_user_service, mock_user):
+    def test_update_wrong_password(
+        self, html_client_full, mock_user_service, mock_user
+    ):
         mock_user.hashed_password = PasswordHasher.hash_password("correct")
         mock_user_service.get_user_profile.return_value = mock_user
 
@@ -406,9 +418,7 @@ class TestRegister:
 
 
 class TestVerify:
-    def test_verify_code_not_found(
-        self, html_client_anon_services, mock_redis_service
-    ):
+    def test_verify_code_not_found(self, html_client_anon_services, mock_redis_service):
         mock_redis_service.get_verification_data.return_value = None
 
         response = html_client_anon_services.post(
@@ -457,7 +467,11 @@ class TestVerify:
         assert "Ошибка регистрации" in response.text
 
     def test_verify_success(
-        self, html_client_anon_services, mock_user_service, mock_redis_service, mock_user
+        self,
+        html_client_anon_services,
+        mock_user_service,
+        mock_redis_service,
+        mock_user,
     ):
         mock_redis_service.get_verification_data.return_value = {
             "code": "123456",

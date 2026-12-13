@@ -2,7 +2,7 @@ from shared.config.schemas.base import BaseSchema
 
 
 class BaseRegionSchema(BaseSchema):
-    region_name : str | None = None
+    region_name: str | None = None
     city: str
 
 
@@ -16,7 +16,7 @@ class BaseAddress(BaseSchema):
     building: str | None = None
 
 
-class AddressSchema (BaseAddress):
+class AddressSchema(BaseAddress):
     id: int
 
 
@@ -25,10 +25,12 @@ class BaseMailAddress(BaseSchema):
     region: RegionSchema
     address: AddressSchema
 
+
 class BaseResidentialAddress(BaseSchema):
     region: RegionSchema
     address: AddressSchema
     flat: int | None = None
+
 
 class MailAddress(BaseMailAddress):
     id: int
@@ -40,6 +42,7 @@ class ResidentialAddress(BaseResidentialAddress):
 
 class ParsedAddress(BaseSchema):
     """Схема для валидации данных полученных из парсера перед сохранением в базу"""
+
     postal: str | None = None
     region_name: str | None = None
     city: str
@@ -47,4 +50,3 @@ class ParsedAddress(BaseSchema):
     house: str | None = None
     building: str | None = None
     flat: int | None = None
-

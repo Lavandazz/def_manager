@@ -10,7 +10,7 @@ class RegionRepository:
 
     async def create_region(self, region: Region) -> Region:
         self.session.add(region)
-        await self.session.flush()   # flush нужен, чтобы получить id до commit
+        await self.session.flush()  # flush нужен, чтобы получить id до commit
         return region
 
     async def all(self) -> list[Region]:

@@ -1,10 +1,6 @@
-import datetime
-from typing import Optional
-
 from pydantic import BaseModel, ConfigDict
 
 # from config.schemas.debtor_schema import DebtorSchema
-
 
 
 class CasePatch(BaseModel):
@@ -13,6 +9,7 @@ class CasePatch(BaseModel):
     id_user: int | None = None
     debtor_name: str | None = None
     status: int | None = None
+
 
 class DebtorSchema(BaseModel):
     name: str
@@ -24,9 +21,7 @@ class CaseSchema(BaseModel):
     number_case: str
     status: int
     debtor_id: int
-    debtor_name: Optional[str] = None
+    debtor_name: str | None = None
     debtor: DebtorSchema
-    
+
     model_config = ConfigDict(from_attributes=True)
-
-

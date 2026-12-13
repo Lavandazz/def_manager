@@ -4,7 +4,9 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shared.config.db.models import Case, ParsDocument
-from shared.core.repository.pars_documents_repository import ParsDocumentAlchemyRepository
+from shared.core.repository.pars_documents_repository import (
+    ParsDocumentAlchemyRepository,
+)
 
 
 @pytest.mark.asyncio
@@ -42,8 +44,7 @@ async def test_exists_document(session: AsyncSession, case: Case):
         is True
     )
     assert (
-        await repo.exists_document(case.id, date(2024, 2, 1), "Суд", "Другое")
-        is False
+        await repo.exists_document(case.id, date(2024, 2, 1), "Суд", "Другое") is False
     )
 
 

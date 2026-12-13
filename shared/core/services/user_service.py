@@ -1,7 +1,5 @@
-from shared.utils.exceptions import UserNotFoundError
-from shared.config.settings_env import settings
-from shared.utils.password_hasher import PasswordHasher
 from shared.config.db.models import User
+from shared.config.logger_config import db_logger
 from shared.config.schemas.user_schemas import (
     UserEfrsbSchema,
     UserPasswordSchema,
@@ -9,11 +7,12 @@ from shared.config.schemas.user_schemas import (
     UserSroUpdateSchema,
     UserUpdateSchema,
 )
-from shared.config.logger_config import db_logger
+from shared.config.settings_env import settings
+from shared.utils.exceptions import UserNotFoundError
+from shared.utils.password_hasher import PasswordHasher
 
 
 class UserService:
-
     def __init__(self, repository):
         self.repository = repository
 

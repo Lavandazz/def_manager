@@ -1,18 +1,27 @@
-from shared.core.repository.address_repository import AddressRepository, ResidentialAddressRepository
+from shared.core.repository.address_repository import (
+    AddressRepository,
+    ResidentialAddressRepository,
+)
 from shared.core.repository.case_repository import CaseAlchemyRepository
 from shared.core.repository.court_repository import CourtRepository
-from shared.core.repository.court_session_repositoty import CourtSessionAlchemyRepository
+from shared.core.repository.court_session_repositoty import (
+    CourtSessionAlchemyRepository,
+)
 from shared.core.repository.debtor_repository import DebtorAlchemyRepository
-from shared.core.repository.pars_documents_repository import ParsDocumentAlchemyRepository
+from shared.core.repository.pars_documents_repository import (
+    ParsDocumentAlchemyRepository,
+)
 from shared.core.repository.region_repository import RegionRepository
-
-from shared.core.services.address_service import AddressService, ResidentialAddressService
+from shared.core.services.address_service import (
+    AddressService,
+    ResidentialAddressService,
+)
 from shared.core.services.case_service import CaseService
-from shared.core.services.debtor_service import BaseDebtorService
-from shared.core.services.parsers.parser_saver_service import ParserDataSaver
 from shared.core.services.court_service import CourtService
 from shared.core.services.court_session_service import CourtSessionService
+from shared.core.services.debtor_service import BaseDebtorService
 from shared.core.services.pars_document_service import ParsDocumentService
+from shared.core.services.parsers.parser_saver_service import ParserDataSaver
 from shared.core.services.region_service import RegionService
 
 
@@ -39,11 +48,12 @@ def create_parser_data_saver(session):
     address_service = AddressService(address_repo)
     residential_address = ResidentialAddressService(residential_repo)
 
-    debtor_service = BaseDebtorService(repository=debtor_repo, 
-                                   region_service=region_service,
-                                   address_service=address_service,
-                                   residential_service=residential_address,
-                                   )
+    debtor_service = BaseDebtorService(
+        repository=debtor_repo,
+        region_service=region_service,
+        address_service=address_service,
+        residential_service=residential_address,
+    )
 
     return ParserDataSaver(
         case_service=case_service,
@@ -53,5 +63,5 @@ def create_parser_data_saver(session):
         region_service=region_service,
         address_service=address_service,
         residential_address=residential_address,
-        debtor_service=debtor_service
+        debtor_service=debtor_service,
     )

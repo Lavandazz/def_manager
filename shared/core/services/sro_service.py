@@ -18,5 +18,4 @@ class SroService:
     async def update_sro(self, sro_id: int, **fields) -> Sro | None:
         return await self.repo.update_sro(sro_id, **fields)
 
-    async def delete_sro(self, sro_id: int) -> bool:
-        ...
+    async def delete_sro(self, sro_id: int) -> bool: ...

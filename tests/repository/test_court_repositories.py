@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shared.config.db.models import Case, Court, CourtSession, User
+from shared.config.db.models import Case, CourtSession, User
 from shared.core.repository.court_repository import CourtRepository
 from shared.core.repository.court_session_repositoty import (
     CourtSessionAlchemyRepository,

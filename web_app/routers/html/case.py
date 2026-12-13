@@ -4,10 +4,18 @@ import re
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, StreamingResponse
 from jinja2 import UndefinedError
-from shared.core.services.user_service import UserService
-from web_app.web_conf import templates
-from web_app.utils.caches_data import get_cases_from_cache
+
+from shared.celery_tasks.task_manager import parsing_task
+from shared.config.db.models import Case, Debtor, DebtorType, User
+from shared.config.logger_config import fastapi_logger
 from shared.core.services.case_service import CaseService
+from shared.core.services.debtor_service import DebtorService
+from shared.core.services.user_service import UserService
+from shared.documents.services.doc_service import DocumentService
+from shared.documents.utils.context_builder import ContextBuilder
+from shared.utils.document_text_helper import document_helper
+from shared.utils.exceptions import AccessForbidden, DocumentsDirNotFound
+from web_app.utils.caches_data import get_cases_from_cache
 from web_app.utils.dependensy import (
     get_case_service,
     get_debtor_service,
@@ -15,14 +23,7 @@ from web_app.utils.dependensy import (
     get_optional_user,
     get_user_service,
 )
-from shared.celery_tasks.task_manager import parsing_task
-from shared.config.db.models import Account, Case, Debtor, User, DebtorType
-from shared.core.services.debtor_service import DebtorService
-from shared.documents.services.doc_service import OUTPUT_DIR, DocumentService
-from shared.documents.utils.context_builder import ContextBuilder
-from shared.utils.document_text_helper import document_helper
-from shared.config.logger_config import fastapi_logger
-from shared.utils.exceptions import AccessForbidden, DocumentsDirNotFound
+from web_app.web_conf import templates
 
 router = APIRouter()
 
@@ -268,7 +269,7 @@ async def get_generate_documents(
         return templates.TemplateResponse(
             request, "documents/generate_form.html", context
         )
-    except (AttributeError, UndefinedError) as e:
+    except (AttributeError, UndefinedError):
         return templates.TemplateResponse(
             request,
             "documents/missing_data.html",
@@ -381,7 +382,7 @@ async def generate_documents(
             "case": case,
             "case_number": case.number_case,
             "debtor": case.debtor,
-            "message": f"Документы успешно сгенерированы. Можете скачать по кнопке ниже.",
+            "message": "Документы успешно сгенерированы. Можете скачать по кнопке ниже.",
         },
     )
 
@@ -409,7 +410,7 @@ async def download_document(
     try:
         dir_path = await doc_service.get_documents_path(user.id, short_name)
 
-    except DocumentsDirNotFound as e:
+    except DocumentsDirNotFound:
         fastapi_logger.warning(f"Папки с документами для {short_name} не существует")
         raise HTTPException(404, "Сначала сгенерируйте документы")
 

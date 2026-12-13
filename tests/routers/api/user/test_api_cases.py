@@ -4,7 +4,9 @@ from web_app.utils.dependensy import get_case_service, get_verify_user
 
 
 class TestGetUserCases:
-    def test_get_user_cases_success(self, client_with_case_service, mock_case_service, mock_case):
+    def test_get_user_cases_success(
+        self, client_with_case_service, mock_case_service, mock_case
+    ):
         mock_case_service.get_user_cases.return_value = [mock_case]
 
         response = client_with_case_service.get("/api/cases/cases")
@@ -13,7 +15,9 @@ class TestGetUserCases:
         assert "cases" in response.json()
         mock_case_service.get_user_cases.assert_awaited_once_with(user_id=1)
 
-    def test_get_user_cases_not_found(self, client_with_case_service, mock_case_service):
+    def test_get_user_cases_not_found(
+        self, client_with_case_service, mock_case_service
+    ):
         mock_case_service.get_user_cases.return_value = []
 
         response = client_with_case_service.get("/api/cases/cases")

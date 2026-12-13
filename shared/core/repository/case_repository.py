@@ -1,11 +1,18 @@
-
 from datetime import date
 
 from sqlalchemy import desc, func, select, update
 from sqlalchemy.orm import selectinload
-from tomlkit import datetime
+
 from shared.config.db.abstract_repository import AbstractCaseRepository
-from shared.config.db.models import Case, ParsDocument, Debtor, Account, Bank, MailAddress, ResidentialAddress
+from shared.config.db.models import (
+    Account,
+    Bank,
+    Case,
+    Debtor,
+    MailAddress,
+    ParsDocument,
+    ResidentialAddress,
+)
 from shared.config.logger_config import db_logger
 
 
@@ -14,6 +21,7 @@ class CaseAlchemyRepository(AbstractCaseRepository):
     Класс для работы снепосредственно  базой данных через SQLAlchemy.
     Запись номером дел в базу данных, получение дел по id, обновление и удаление дел
     """
+
     def __init__(self, session):
         self.session = session
 
@@ -31,7 +39,6 @@ class CaseAlchemyRepository(AbstractCaseRepository):
             db_logger.exception("не удалось сохранить дело в бд: %s", e)
             await self.session.rollback()
 
-
     async def get_case(self, case_id):
         """
         Получение данных из таблицы case по id_case
@@ -42,18 +49,16 @@ class CaseAlchemyRepository(AbstractCaseRepository):
             .where(Case.id == case_id)
             .options(
                 selectinload(Case.pars_documents),
-                selectinload(Case.debtor),          # сам должник
+                selectinload(Case.debtor),  # сам должник
                 selectinload(Case.court_sessions),
                 # Подгружаем пользователя
                 selectinload(Case.user),
                 # счета пользователя
-
             )
         )
         result = await self.session.execute(stmt)
         return result.scalars().first()
 
-    
     async def get_case_for_documents(self, case_id: int) -> Case | None:
         """
         Дело + должник + адреса + счета/банки + документы суда.
@@ -66,26 +71,26 @@ class CaseAlchemyRepository(AbstractCaseRepository):
                 selectinload(Case.pars_documents),
                 selectinload(Case.debtor).selectinload(Debtor.birth_region),
                 selectinload(Case.debtor)
-                    .selectinload(Debtor.residential_address)
-                    .selectinload(ResidentialAddress.region),
+                .selectinload(Debtor.residential_address)
+                .selectinload(ResidentialAddress.region),
                 selectinload(Case.debtor)
-                    .selectinload(Debtor.residential_address)
-                    .selectinload(ResidentialAddress.address),
+                .selectinload(Debtor.residential_address)
+                .selectinload(ResidentialAddress.address),
                 selectinload(Case.debtor)
-                    .selectinload(Debtor.accounts)
-                    .selectinload(Account.bank)
-                    .selectinload(Bank.mail_address)
-                    .selectinload(MailAddress.region),
+                .selectinload(Debtor.accounts)
+                .selectinload(Account.bank)
+                .selectinload(Bank.mail_address)
+                .selectinload(MailAddress.region),
                 selectinload(Case.debtor)
-                    .selectinload(Debtor.accounts)
-                    .selectinload(Account.bank)
-                    .selectinload(Bank.mail_address)
-                    .selectinload(MailAddress.address),
+                .selectinload(Debtor.accounts)
+                .selectinload(Account.bank)
+                .selectinload(Bank.mail_address)
+                .selectinload(MailAddress.address),
             )
         )
         result = await self.session.execute(stmt)
         return result.scalars().first()
-    
+
     async def get_case_by_number(self, case_number):
         """
         Получение данных из таблицы case по номеру дела
@@ -100,24 +105,26 @@ class CaseAlchemyRepository(AbstractCaseRepository):
         )
         result = await self.session.execute(stmt)
         return result.scalars().first()
-    
+
     async def get_case_documents_paginated(self, case_id: int, page: int, size: int):
-        """ Общее количество документов для этого дела (нужно для пагинации)"""
-        total_query = select(func.count(ParsDocument.id)).where(ParsDocument.id_case == case_id)
+        """Общее количество документов для этого дела (нужно для пагинации)"""
+        total_query = select(func.count(ParsDocument.id)).where(
+            ParsDocument.id_case == case_id
+        )
         total_result = await self.session.execute(total_query)
         total_docs = total_result.scalar_one()
-        
+
         # Документы для текущей страницы
         stmt = (
             select(ParsDocument)
             .where(ParsDocument.id_case == case_id)
-            .order_by(desc(ParsDocument.date)) # сортировка в обратном порядке по дате
+            .order_by(desc(ParsDocument.date))  # сортировка в обратном порядке по дате
             .offset((page - 1) * size)
             .limit(size)
         )
         result = await self.session.execute(stmt)
         documents = result.scalars().all()
-        
+
         return documents, total_docs
 
     async def get_cases_by_user(self, user_id):
@@ -125,34 +132,39 @@ class CaseAlchemyRepository(AbstractCaseRepository):
         Получение всех дел, отфильтрованных по пользователю.
         """
         try:
-            stmt = (select(Case).where(Case.id_user == user_id)
-            .options(selectinload(Case.debtor))
-            .options(selectinload(Case.courts))
+            stmt = (
+                select(Case)
+                .where(Case.id_user == user_id)
+                .options(selectinload(Case.debtor))
+                .options(selectinload(Case.courts))
             )
             result = await self.session.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            db_logger.exception(f"Не получилось отфильтровать дела по пользователю: {e}")
-
+            db_logger.exception(
+                f"Не получилось отфильтровать дела по пользователю: {e}"
+            )
 
     async def get_cases_by_type(self, user_id, debtor_type):
         """
         Получение всех дел с должниками, с фильтрацией по типу должника.
         Необходимо для отображения на странице дополнения данными физ должников
         """
-        stmt = (select(Case).join(Case.debtor).where(Case.id_user == user_id, Debtor.debtor_type == debtor_type)
-        .options(selectinload(Case.debtor)))
+        stmt = (
+            select(Case)
+            .join(Case.debtor)
+            .where(Case.id_user == user_id, Debtor.debtor_type == debtor_type)
+            .options(selectinload(Case.debtor))
+        )
         result = await self.session.execute(stmt)
         return result.scalars().all()
 
-    
     async def find_case_by_number(self, number):
         """Получение дела по номеру дела"""
         stmt = select(Case).where(Case.number_case == number)
         result = await self.session.execute(stmt)
         return result.scalar_one()
 
-    
     async def get_cases(self) -> list[str]:
         """
         Получение списка актуальных номеров дел для периодической задачи-парсинга дел.
@@ -176,7 +188,7 @@ class CaseAlchemyRepository(AbstractCaseRepository):
         except Exception as e:
             db_logger.exception("не удалось обновить дело %s: %s", case_id, e)
             await self.session.rollback()
-            return None
+            return
 
     async def update_link(self, case_id, link):
         """
@@ -189,7 +201,9 @@ class CaseAlchemyRepository(AbstractCaseRepository):
                 await self.session.commit()
                 return case
             except Exception as e:
-                db_logger.exception("не удалось обновить ссылку на дело %s: %s", case_id, e)
+                db_logger.exception(
+                    "не удалось обновить ссылку на дело %s: %s", case_id, e
+                )
                 await self.session.rollback()
                 return None
         else:
@@ -214,8 +228,6 @@ class CaseAlchemyRepository(AbstractCaseRepository):
             db_logger.warning("Дело с id %s не найдено для обновления даты.", case_id)
             return None
 
-
-
     async def delete_case(self, user_id, case_id):
         """Мягкое удаление дела. Проставляем статус 1"""
         stmt = update(Case).where(Case.id == case_id, Case.status == 0).values(status=1)
@@ -225,6 +237,3 @@ class CaseAlchemyRepository(AbstractCaseRepository):
             # Дело не найдено или уже удалено (статус не 0)
             return False
         return True
-        
-
-

@@ -6,7 +6,7 @@
 
 from abc import ABC, abstractmethod
 
-from shared.config.db.models import Debtor, User, Case
+from shared.config.db.models import Case, Debtor, User
 from shared.config.schemas.user_schemas import UserSchema
 
 

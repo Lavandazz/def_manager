@@ -5,6 +5,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from shared.config.db.models import Case, Debtor, DebtorType, User
+from shared.core.services.debtor_service import DebtorDetail
 from web_app.routers.api.api import router as api_router
 from web_app.routers.api.user.api_cases import router as api_cases_router
 from web_app.routers.api.user.api_user import router as api_user_router
@@ -30,8 +32,6 @@ from web_app.utils.dependensy import (
     get_user_service,
     get_verify_user,
 )
-from shared.config.db.models import Case, Debtor, DebtorType, User
-from shared.core.services.debtor_service import DebtorDetail
 
 
 def create_test_app() -> FastAPI:
@@ -238,6 +238,7 @@ def cached_cases(html_case, mock_debtor):
 @pytest.fixture
 def patch_cases_cache(monkeypatch, cached_cases):
     """Мокает кэш дел во всех HTML-модулях, где он импортирован."""
+
     async def _get(user_id):
         return cached_cases
 
@@ -318,7 +319,9 @@ def html_client_full(
     html_app.dependency_overrides[get_court_service] = lambda: mock_court_service
     html_app.dependency_overrides[get_bank_service] = lambda: mock_bank_service
     html_app.dependency_overrides[get_region_service] = lambda: mock_region_service
-    html_app.dependency_overrides[get_residential_address_service] = lambda: mock_residential_service
+    html_app.dependency_overrides[get_residential_address_service] = lambda: (
+        mock_residential_service
+    )
     html_app.dependency_overrides[get_mail_service] = lambda: mock_mail_service
     html_app.dependency_overrides[get_document_service] = lambda: mock_document_service
     html_app.dependency_overrides[get_redis_service] = lambda: mock_redis_service

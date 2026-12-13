@@ -20,7 +20,9 @@ class TestGetCourts:
         assert "Календарь судебных заседаний" in response.text
         mock_court_service.get_courts.assert_awaited_once_with(user_id=1)
 
-    def test_courts_with_sessions(self, html_client_full, mock_court_service, html_case):
+    def test_courts_with_sessions(
+        self, html_client_full, mock_court_service, html_case
+    ):
         court = SimpleNamespace(
             date_court=date(2024, 6, 15),
             time_court="10:00",

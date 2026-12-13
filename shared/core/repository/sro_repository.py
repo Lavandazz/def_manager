@@ -59,7 +59,7 @@ class SroAlchemyRepository:
         except Exception as e:
             db_logger.exception("не обновить sro %s: %s", sro_id, e)
             await self.session.rollback()
-            return None
+            return
 
     async def delete_sro(self, sro_id):
         sro = await self.session.get(Sro, sro_id)

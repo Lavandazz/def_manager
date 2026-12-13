@@ -23,5 +23,5 @@ class BankRepository:
 
     async def create_bank(self, bank: Bank) -> Bank:
         self.session.add(bank)
-        await self.session.flush()   # получить bank.id до commit
+        await self.session.flush()  # получить bank.id до commit
         return bank

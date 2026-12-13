@@ -1,5 +1,6 @@
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+
 from shared.config.db.abstract_repository import AbstractTokenRepository
 from shared.config.db.models import BlackListToken
 from shared.config.logger_config import db_logger
@@ -18,7 +19,7 @@ class TokenAlchemyRepository(AbstractTokenRepository):
         try:
             self.session.add(BlackListToken(token=token))
             await self.session.commit()
-            db_logger.debug(f"Токен добавлен в черный список")
+            db_logger.debug("Токен добавлен в черный список")
         except SQLAlchemyError as e:
             await self.session.rollback()
             db_logger.exception(f"не удалось сохранить токен в бд: {e}")

@@ -1,10 +1,13 @@
 from dataclasses import dataclass
 
 from shared.config.db.models import Account, Debtor
-from shared.config.schemas.debtor_schema import DebtorDetailSchema, DebtorParsedCreate
+from shared.config.schemas.debtor_schema import DebtorParsedCreate
 from shared.core.repository.debtor_repository import DebtorAlchemyRepository
 from shared.core.services.account_service import AccountService
-from shared.core.services.address_service import AddressService, ResidentialAddressService
+from shared.core.services.address_service import (
+    AddressService,
+    ResidentialAddressService,
+)
 from shared.core.services.region_service import RegionService
 
 
@@ -13,21 +16,23 @@ class DebtorDetail:
     debtor: Debtor
     accounts: list[Account]
 
+
 class BaseDebtorService:
     """Отдельный класс для работы с парсером.
     Убраны лишние зависимости от аккаунтов и банков"""
+
     def __init__(
         self,
         repository: DebtorAlchemyRepository,
-        region_service: RegionService,                    # для сохранения региона
-        address_service: AddressService,                  # для сохранения адресов
-        residential_service: ResidentialAddressService,   # для сохранения полного адреса регистрации
+        region_service: RegionService,  # для сохранения региона
+        address_service: AddressService,  # для сохранения адресов
+        residential_service: ResidentialAddressService,  # для сохранения полного адреса регистрации
     ):
         self.repository = repository
         self.region_service = region_service
         self.address_service = address_service
         self.residential_service = residential_service
-         
+
     async def _debtor_simple_fields(self, parsed: DebtorParsedCreate, debtor: Debtor):
         simple_fields = ["name", "inn", "snils", "birthday"]
         for key in simple_fields:
@@ -36,7 +41,9 @@ class BaseDebtorService:
                 continue
             setattr(debtor, key, value)
 
-    async def _parsed_residential_address(self, parsed: DebtorParsedCreate, debtor: Debtor):
+    async def _parsed_residential_address(
+        self, parsed: DebtorParsedCreate, debtor: Debtor
+    ):
         addr = parsed.address
         if not addr:
             return
@@ -74,7 +81,6 @@ class BaseDebtorService:
     #                     )
     #                     debtor.birth_region_id = region.id
 
-
     async def update_from_parsing(self, data: DebtorParsedCreate, debtor_id):
         """
         Обновление данных должника с сайта Кад Арбитр
@@ -88,27 +94,26 @@ class BaseDebtorService:
         await self._debtor_simple_fields(parsed=data, debtor=debtor)
         # await self._birth_mode(parsed=data, debtor=debtor)
         await self._parsed_residential_address(parsed=data, debtor=debtor)
-        
+
         # 4. Сохранение
         return await self.repository.update_debtor(debtor)
 
-         
 
 class DebtorService(BaseDebtorService):
     def __init__(
         self,
         repository: DebtorAlchemyRepository,
-        region_service: RegionService,                    # для сохранения региона
-        address_service: AddressService,                  # для сохранения адресов
-        residential_service: ResidentialAddressService,   # для сохранения полного адреса регистрации
-        account_service: AccountService,                  # для сохранения банковских счетов
+        region_service: RegionService,  # для сохранения региона
+        address_service: AddressService,  # для сохранения адресов
+        residential_service: ResidentialAddressService,  # для сохранения полного адреса регистрации
+        account_service: AccountService,  # для сохранения банковских счетов
     ):
         self.repository = repository
         self.region_service = region_service
         self.address_service = address_service
         self.residential_service = residential_service
         self.account_service = account_service
-        
+
     async def add_debtor(self, debtor):
         return await self.repository.add_debtor(debtor)
 
@@ -128,7 +133,7 @@ class DebtorService(BaseDebtorService):
 
         if debtor is None:
             return None
-        
+
         accounts = await self.repository.get_debtor_accounts(debtor_id)
 
         return DebtorDetail(debtor, accounts)
@@ -146,11 +151,13 @@ class DebtorService(BaseDebtorService):
     #     await self._debtor_simple_fields(data=data, debtor=debtor)
     #     await self._birth_mode(data=data, debtor=debtor)
     #     await self._residential_address(data=data, debtor=debtor)
-        
+
     #     # 4. Сохранение
     #     return await self.repository.update_debtor(debtor)
 
-    async def update_debtor(self, user_id: int, debtor_id: int, data: dict) -> Debtor | None:
+    async def update_debtor(
+        self, user_id: int, debtor_id: int, data: dict
+    ) -> Debtor | None:
         debtor = await self.repository.get_debtor(user_id=user_id, debtor_id=debtor_id)
         if debtor is None:
             return None
@@ -158,7 +165,7 @@ class DebtorService(BaseDebtorService):
         await self._debtor_simple_fields(data=data, debtor=debtor)
         await self._birth_mode(data=data, debtor=debtor)
         await self._residential_address(data=data, debtor=debtor)
-        
+
         accounts_data = data.get("accounts") or []
 
         await self.account_service.sync_accounts(
@@ -243,5 +250,3 @@ class DebtorService(BaseDebtorService):
 
     # async def delete_debtor(self, user_id: int, debtor_id: int):
     #     return await self.repository.delete_debtor(user_id, debtor_id)
-    
-

@@ -1,19 +1,18 @@
-
 from fastapi_mail import ConnectionConfig, FastMail, MessageSchema, MessageType
+
 from shared.config.settings_email import mail_settings
 
-
 mail_conf = ConnectionConfig(
-    MAIL_USERNAME = mail_settings.MAIL_FROM,
-    MAIL_PASSWORD = mail_settings.EMAIL_PASSWORD, # type: ignore
-    MAIL_FROM = mail_settings.MAIL_FROM,
-    MAIL_PORT = 587,
-    MAIL_SERVER = "smtp.mail.ru",
+    MAIL_USERNAME=mail_settings.MAIL_FROM,
+    MAIL_PASSWORD=mail_settings.EMAIL_PASSWORD,  # type: ignore
+    MAIL_FROM=mail_settings.MAIL_FROM,
+    MAIL_PORT=587,
+    MAIL_SERVER="smtp.mail.ru",
     MAIL_FROM_NAME="Security Arbitr Online",
-    MAIL_STARTTLS = True,
-    MAIL_SSL_TLS = False,
-    USE_CREDENTIALS = True,
-    VALIDATE_CERTS = True
+    MAIL_STARTTLS=True,
+    MAIL_SSL_TLS=False,
+    USE_CREDENTIALS=True,
+    VALIDATE_CERTS=True,
 )
 
 
@@ -31,7 +30,9 @@ async def send_verification_email_async(to_email: str, code: str) -> None:
     print("====== FastMail отправка письма ")
     message = MessageSchema(
         subject="Подтверждение регистрации Arbitr Online",
-        recipients=[to_email],          # список email-строк, MessageSchema email принимает как список
+        recipients=[
+            to_email
+        ],  # список email-строк, MessageSchema email принимает как список
         body=html,
         subtype=MessageType.html,
     )

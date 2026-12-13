@@ -1,8 +1,8 @@
-
 from sqlalchemy import select
 
 from shared.config.db.models import Court
 from shared.config.logger_config import db_logger
+
 
 class CourtRepository:
     def __init__(self, session):
@@ -15,7 +15,7 @@ class CourtRepository:
 
             if existing_court:
                 return existing_court
-            
+
             court = Court(name=court_name)
             self.session.add(court)
             await self.session.commit()
@@ -23,7 +23,6 @@ class CourtRepository:
         except Exception as e:
             db_logger.error(f"Ошибка при сохранении наименования суда {e}")
             await self.session.rollback()
-
 
     async def get_court(self, court_name: str) -> Court | None:
         try:
@@ -35,4 +34,3 @@ class CourtRepository:
             await self.session.rollback()
             db_logger.exception("не удалось сохранить дело в бд: %s", e)
             return None
-        

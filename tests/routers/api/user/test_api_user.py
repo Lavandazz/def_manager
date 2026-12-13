@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 from shared.utils.password_hasher import PasswordHasher
 
@@ -56,7 +56,9 @@ class TestRegisterUser:
         assert response.status_code == 400
         assert response.json()["detail"] == "Пароли не совпадают"
 
-    def test_register_user_already_exists(self, client_with_user_service, mock_user_service, mock_user):
+    def test_register_user_already_exists(
+        self, client_with_user_service, mock_user_service, mock_user
+    ):
         mock_user_service.get_user.return_value = mock_user
 
         response = client_with_user_service.post(
@@ -92,7 +94,9 @@ class TestRegisterUser:
 
 
 class TestLogin:
-    def test_login_success(self, client_with_user_service, mock_user_service, mock_user):
+    def test_login_success(
+        self, client_with_user_service, mock_user_service, mock_user
+    ):
         password = "secret123"
         mock_user.hashed_password = PasswordHasher.hash_password(password)
         mock_user_service.get_user.return_value = mock_user

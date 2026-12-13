@@ -1,5 +1,7 @@
 from shared.config.db.models import ParsDocument
-from shared.core.repository.pars_documents_repository import ParsDocumentAlchemyRepository
+from shared.core.repository.pars_documents_repository import (
+    ParsDocumentAlchemyRepository,
+)
 
 
 class ParsDocumentService:
@@ -11,13 +13,15 @@ class ParsDocumentService:
     def __init__(self, repository: ParsDocumentAlchemyRepository):
         self.repository = repository
 
-    async def add_document(self, case_id: int, document: ParsDocument) -> ParsDocument | None:
+    async def add_document(
+        self, case_id: int, document: ParsDocument
+    ) -> ParsDocument | None:
         exists = await self.repository.exists_document(
-            case_id=case_id, 
+            case_id=case_id,
             date=document.date,
             declarer=document.declarer,
             document_name=document.document,
-            )
+        )
         # print(f"Проверка наличия документа перед сохранением: {exists}")
         if exists:
             # print("такой документ в базе есть")
