@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+
+{% block title %}Страница не найдена — Arbitr-on{% endblock %}
+
+{% block content %}
+<div class="error-page" style="min-height: min(62vh, 620px); display: flex; align-items: center; justify-content: center; padding: 1.5rem 0;">
+  <section class="info-card error-card" aria-labelledby="error-title" style="width: 100%; max-width: 720px; text-align: center; padding: clamp(2rem, 6vw, 4rem); position: relative; overflow: hidden;">
+    <div aria-hidden="true" style="font-family: var(--font-mono); font-size: clamp(4.5rem, 16vw, 8rem); line-height: 0.9; font-weight: 700; letter-spacing: -0.08em; color: var(--mist); text-shadow: 1px 0 0 var(--bs-border-color); margin-bottom: 1.75rem;">
+      404
+    </div>
+
+    <span class="card-kicker" style="color: var(--accent-green);">Страница недоступна</span>
+    <h1 id="error-title" style="margin: 0 auto 0.75rem;">Здесь нет нужной страницы</h1>
+    <p style="max-width: 48ch; margin: 0 auto 1.75rem; color: var(--ink-soft); line-height: 1.65;">
+      Возможно, адрес введён неверно или страница была перемещена.
+      Вернитесь на главную или проверьте разделы меню.
+    </p>
+
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+      <a href="/" class="btn-legal-primary">
+        <i class="bi bi-house-door" aria-hidden="true"></i>
+        На главную
+      </a>
+      <button type="button" class="btn-legal-secondary" onclick="history.length > 1 ? history.back() : (window.location.href='/')">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        Назад
+      </button>
+    </div>
+  </section>
+</div>
+{% endblock content %}

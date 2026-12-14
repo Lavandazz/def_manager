@@ -1,0 +1,6 @@
+User-agent: *
+
+# Авторизация и служебные действия
+Disallow: /login
+Disallow: /logout
+

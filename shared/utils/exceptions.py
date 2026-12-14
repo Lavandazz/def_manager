@@ -10,6 +10,12 @@ class AccessForbidden(Exception):
     """Доступ запрещён, возможно, сайт заблокировал доступ. 403"""
 
 
+class PageNotFoundError(Exception):
+    status_code = 404
+    def __init__(self, path):
+        super().__init__(f"Page not found: {path}")
+
+   
 class UserNotFoundError(Exception):
     status_code = 401
 
@@ -28,3 +34,4 @@ class DocumentsDirNotFound(Exception):
     def __init__(self, path: Path):
         self.path = path
         super().__init__(f"Путь с path={path} не найден")
+

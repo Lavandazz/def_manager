@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     # SCLadmin
     ADMIN_EMAIL: str
     ADMIN_PASSWORD: str
+    ADMIN_URL: str
 
     def get_async_db_url(self):
         """Асинхронное подключение используется во всем приложении"""
