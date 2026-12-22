@@ -51,3 +51,6 @@ web_app/routers/api
 
 # Файлы macos
 .DS_Store
+
+# Настройка окружения для ci
+.actrc

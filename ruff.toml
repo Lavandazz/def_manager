@@ -1,2 +1,7 @@
+# отдельный файл только для ruff
 [lint]
-ignore = ["BLE001", "B008", "F841"] # игнорирование ошибки Exception, игнорирование ошибки Depends в fastapi
+ignore = ["BLE001", "B008", "F841", "TRY201"] # игнорирование ошибки Exception, игнорирование ошибки Depends в fastapi
+
+# точечно — только для файлов админки:
+[lint.per-file-ignores]
+"web_app/admin/views.py" = ["RUF012"]

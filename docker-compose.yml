@@ -5,11 +5,12 @@ services:
       context: . # корень проекта
       dockerfile: web_app/Dockerfile
     # command: uvicorn web_app.app:app --host 0.0.0.0 --port 8000 --workers 1
-    command: sh -c "alembic upgrade head && uvicorn web_app.app:app --host 0.0.0.0 --port 8000 --workers 1 --reload" # --reload тлько для разработки
+    command: sh -c "alembic upgrade head && uvicorn web_app.app:app --host 0.0.0.0 --port 8000 --workers 1" # --reload тлько для разработки
     networks:
       - def_manager_network
     ports:
-      - "8000:8000"
+        - "127.0.0.1:8000:8000" # слушать только localhost, чтобы наружу торчал только nginx
+    restart: unless-stopped
     depends_on: # фастапи стартует после проверки баз
       redis:
         condition: service_healthy
@@ -71,7 +72,7 @@ services:
       resources:
         limits:
           memory: 64M
-          cpus: '0.2'
+          cpus: '1.0'
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
       interval: 10s

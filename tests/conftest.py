@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from shared.config.db.models import Case, Debtor, DebtorType, User
 from shared.core.services.debtor_service import DebtorDetail
+from shared.config.tasks_config import celery_app
 from web_app.routers.api.api import router as api_router
 from web_app.routers.api.user.api_cases import router as api_cases_router
 from web_app.routers.api.user.api_user import router as api_user_router
@@ -54,6 +55,12 @@ def create_html_test_app() -> FastAPI:
     test_app.include_router(parser_router, prefix="/parsing")
     return test_app
 
+# мок для селери-редиса
+celery_app.conf.update(
+    task_always_eager=True,       # задачи выполняются сразу, без брокера
+    broker_url="memory://",       # брокер в памяти
+    result_backend="cache+memory://",  # backend тоже в памяти
+)
 
 @pytest.fixture
 def test_app():

@@ -6,33 +6,40 @@ on:
     branches: ["new_stile"]
   pull_request:
     branches: ["new_stile"]
-
 jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
+  lint-services:
+    runs-on: ubuntu-24.04
     strategy:
+      max-parallel: 1
       matrix:
-        # выбираем сервисы 
         service: [flower, web_app, worker_patchright, worker_playwright]
     defaults:
       run:
-        working-directory: ${{ matrix.service }}
+        working-directory: ${{ github.workspace }}/${{ matrix.service }}
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-          allow-prereleases: true
-      - name: Install dependencies
-        run: |
+          cache: pip
+      - run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Lint with ruff
-        run: |
+      - run: |
           pip install ruff
           ruff check .
-      - name: Test with pytest
-        run: |
-          pip install pytest
-          pytest
+
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r web_app/requirements.txt # ставим зависиость из web_app
+      - run: |
+          pip install pytest pytest
+          pytest        # из корня репозитория — найдёт общие тесты

@@ -35,3 +35,6 @@ documents/ready_documents/
 
 # Файлы macos
 .DS_Store
+
+# Настройка окружения для ci
+.actrc
