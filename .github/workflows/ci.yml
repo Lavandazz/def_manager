@@ -9,11 +9,32 @@ on:
 jobs:
   lint-services:
     runs-on: ubuntu-24.04
+    env:
+      POSTGRES_DB: test_db
+      POSTGRES_USER: test_user
+      POSTGRES_PASSWORD: test_password
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: 111
+
+      SECRET_KEY: test-secret-key
+      REFRESH_SECRET_KEY: test_password
+      ALGORITHM: HS256
+
+      DEFAULT_PASSWORD: 111
+
+      ADMIN_EMAIL: test@gmail.com
+      ADMIN_PASSWORD: test_password
+      ADMIN_URL: admin_test
+
     strategy:
       max-parallel: 1
       matrix:
-        # service: [flower, web_app, worker_patchright, worker_playwright]
-        service: [web_app]
+        service: [flower, web_app, worker_patchright, worker_playwright]
+        # service: [web_app]
     defaults:
       run:
         working-directory: ${{ github.workspace }}/${{ matrix.service }}
