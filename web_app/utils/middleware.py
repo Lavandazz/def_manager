@@ -1,5 +1,6 @@
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
+
 from shared.config.settings_env import settings
 
 NOINDEX_PREFIXES = ("/user/", "/parsing/", f"/{settings.ADMIN_URL}", "/api/")

@@ -1,6 +1,7 @@
 from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.responses import Response
+
 from web_app.web_conf import templates
 
 
