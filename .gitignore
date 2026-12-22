@@ -9,13 +9,16 @@ venv/
 # Папка с дампами базы данных
 dumps/
 
+# cache
 __pycache__
-
+.pytest_cache/
+.ruff_cache/
 # Файлы celery
 celerybeat-schedule
 celerybeat-schedule*
 
 # Файлы логов
+logs/
 *.log
 
 # Файл с переменными окружения, который может содержать чувствительную информацию

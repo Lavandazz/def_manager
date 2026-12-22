@@ -37,6 +37,7 @@ screens_kad/
 dumps/
 .git/
 .pytest_cache/
+.ruff_cache/
 *.egg-info/
 celerybeat-schedule
 docker-compose*.yml
