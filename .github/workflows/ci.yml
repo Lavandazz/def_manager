@@ -30,17 +30,17 @@ jobs:
           pip install ruff
           ruff check .
 
-  # tests:
-  #   runs-on: ubuntu-24.04
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-python@v5
-  #       with:
-  #         python-version: "3.14"
-  #         cache: pip
-  #     - run: |
-  #         python -m pip install --upgrade pip
-  #         pip install -r web_app/requirements.txt # ставим зависиость из web_app
-  #     - run: |
-  #         pip install pytest pytest
-  #         pytest        # из корня репозитория — найдёт общие тесты
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r web_app/requirements.txt # ставим зависиость из web_app
+      - run: |
+          pip install pytest pytest
+          pytest        # из корня репозитория — найдёт общие тесты
