@@ -5,6 +5,7 @@ from fastapi.responses import (
 )
 
 from shared.config.db.models import DebtorType, User
+from shared.config.logger_config import fastapi_logger
 from shared.core.services.address_service import ResidentialAddressService
 from shared.core.services.bank_service import BankService
 from shared.core.services.case_service import CaseService
@@ -218,7 +219,9 @@ async def debtor_edit_post(
         )
         print("банки до ошибки :", banks)
     try:
+        fastapi_logger.debug(f"передаю данные редактирования: {data}")
         await debtor_service.update_debtor(user.id, debtor_id, data)
+        fastapi_logger.info(f"Должник {data.get("name")} - id: {debtor_id} успешно отредактирован пользователем {user.id}")
 
     except ValueError as exc:
         debtor_data = await debtor_service.get_debtor(user.id, debtor_id)
