@@ -1,0 +1,19 @@
+deploy:
+  # деплой стартует только после зелёного линта и тестов.
+  needs: [lint-services, tests] # вписываем имена jobs, которые нужно выполнить
+  if: github.ref == 'refs/heads/new_stile' && github.event_name == 'push' # только пуш в new_stile
+  runs-on: ubuntu-24.04
+  steps:
+    - name: Deploy to server
+      uses: actions/deploy@v2
+      with:
+        host: ${{ secrets.SSH_HOST }}
+        username: ${{ secrets.SSH_USERNAME }}
+        key: ${{ secrets.SSH_KEY }}
+        branch: ["new_stile"]
+        script: |
+            cd /home/lavandazz/def_manager
+            git pull origin new_stile
+            docker compose pull
+            docker compose up -d --build
+            docker compose ps
