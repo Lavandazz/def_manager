@@ -13,7 +13,6 @@ jobs:
       max-parallel: 1
       matrix:
         service: [flower, web_app, worker_patchright, worker_playwright]
-        # service: [web_app]
     defaults:
       run:
         working-directory: ${{ github.workspace }}/${{ matrix.service }}
@@ -64,3 +63,23 @@ jobs:
       - run: |
           pip install pytest pytest
           pytest        # из корня репозитория — найдёт общие тесты
+
+  deploy:
+    # деплой стартует только после зелёного линта и тестов.
+    needs: [lint-services, tests] # вписываем имена jobs, которые нужно выполнить
+    if: github.ref == 'refs/heads/new_stile' && github.event_name == 'push' # только пуш в new_stile
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Deploy to server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          # branch: ["new_stile"]
+          script: |
+              cd /home/lavandazz/def_manager
+              git pull origin new_stile
+              docker compose pull
+              docker compose up -d --build
+              docker compose ps
